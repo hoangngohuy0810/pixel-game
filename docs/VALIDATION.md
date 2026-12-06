@@ -41,4 +41,8 @@ Báo cáo máy và ảnh tạo trong artifacts/ (được gitignore): balance.js
 
 ## Bản build production và GitHub
 
-Bản dist đã được phục vụ tại /pixel-game/: JS và CSS đều HTTP 200, không có hook debug, khoang mở/đóng hoạt động, không lỗi console/pageerror và đo khoảng 100 FPS. Các action version được kiểm tra từ GitHub Releases chính thức; workflow CI/Pages đã chuẩn bị nhưng chưa chạy trên GitHub, chưa xuất bản site.
+Bản dist đã được phục vụ tại /pixel-game/: JS và CSS đều HTTP 200, không có hook debug, khoang mở/đóng hoạt động, không lỗi console/pageerror và đo khoảng 100 FPS.
+
+Ngày 2026-12-07, source đã push lên nhánh main của hoangngohuy0810/pixel-game và xuất bản tại https://hoangngohuy0810.github.io/pixel-game/. GitHub Actions chạy thành công cả 16 tests và production build. Bản public đã được kiểm tra bằng scripts/published-check.mjs: HTTP 200 cho trang/JS/CSS; đặt cờ, Space/khoang, nút âm thanh và Tech Lab đều hoạt động; không có lỗi trình duyệt. Kết quả và ảnh ở artifacts/published.json, artifacts/published.png.
+
+Workflow Pages tự kích hoạt khi push vào main, kiểm tra/build trước khi deploy và có thể chạy thủ công qua Actions. Phiên bản các action được kiểm tra từ GitHub Releases chính thức. Dữ liệu tiến trình lưu theo trình duyệt và origin; bản lưu localhost không tự chuyển sang domain GitHub Pages.

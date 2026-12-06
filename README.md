@@ -48,8 +48,11 @@ Các fixture kiểm thử chỉ truy cập trạng thái qua hook dev; bản bui
 
 ## GitHub Pages
 
-Đã chuẩn bị workflow `.github/workflows/pages.yml` và đường dẫn asset tương đối. Khi muốn xuất bản: đưa source lên repo, đặt Settings → Pages → Source thành GitHub Actions, rồi chạy workflow **Deploy game to GitHub Pages** trong Actions. Workflow tự kiểm tra và xuất bản lại mỗi khi push lên nhánh main; cũng có thể chạy thủ công từ Actions.
-Repo dự kiến: https://github.com/hoangngohuy0810/pixel-game
+Chơi bản công khai: [Crust & Core](https://hoangngohuy0810.github.io/pixel-game/).
+
+Mỗi lần push commit lên nhánh `main`, workflow **Deploy game to GitHub Pages** tự chạy `npm ci`, 16 tests và production build, rồi cập nhật site khi tất cả thành công. Có thể xem tiến trình trong [GitHub Actions](https://github.com/hoangngohuy0810/pixel-game/actions). Nếu build/deploy lỗi, bản trước vẫn được giữ lại. Commit ở nhánh khác cần merge vào main để cập nhật trang.
+
+Repo: [hoangngohuy0810/pixel-game](https://github.com/hoangngohuy0810/pixel-game). Kiểm tra bản public bằng `node scripts/published-check.mjs`.
 
 ## Tài liệu
 
