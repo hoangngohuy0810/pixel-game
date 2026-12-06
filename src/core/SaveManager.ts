@@ -1,0 +1,229 @@
+import { Simulation } from './Simulation.ts';
+import { generateMap } from '../world/MapGenerator.ts';
+import { UPGRADE } from './EconomyManager.ts';
+import type { HarvesterState } from '../entities/Harvester.ts';
+export const SAVE_KEY = 'crust-core-mvp-v1';
+export function snapshot(s: Simulation) {
+  const orbs: number[][] = [];
+  for (let i = 0; i < s.orbs.capacity; i++)
+    if (s.orbs.active[i])
+      orbs.push([i, s.orbs.x[i], s.orbs.y[i], s.orbs.type[i], s.orbs.owner[i], s.orbs.age[i]]);
+  const r = s.refinery,
+    hopper: number[] = [];
+  for (let i = 0; i < s.hopper.count; i++) hopper.push(s.hopper.items[(s.hopper.head + i) % 150]);
+  return {
+    version: 1,
+    seed: s.seed,
+    time: s.time,
+    dust: s.dust,
+    cores: s.cores,
+    refined: s.refined,
+    delivered: s.delivered,
+    overload: s.overload,
+    completedAt: s.completedAt,
+    magnet: s.magnet,
+    relay: s.relay,
+    grid: [Array.from(s.grid.type), Array.from(s.grid.hp)],
+    levels: Array.from(s.economy.levels),
+    flags: Array.from(s.milestones),
+    hopper,
+    macro: { timer: s.macro.timer, cleaned: s.macro.cleaned, fading: Array.from(s.macro.fading) },
+    orbCursor: s.orbs.cursor,
+    cursorBank: s.cursorBank,
+    zoom: s.zoom,
+    beacon: [Number(s.beacon.active), s.beacon.x, s.beacon.y],
+    orbs,
+    ships: s.harvesters.map((h) => ({
+      x: h.x,
+      y: h.y,
+      angle: h.angle,
+      state: h.state,
+      target: h.target,
+      orb: h.orb,
+      bank: h.miningBank,
+      returned: h.returned,
+      cargo: Array.from(h.cargo.slice(0, h.count)),
+    })),
+    refinery: {
+      active: Array.from(r.active),
+      type: Array.from(r.type),
+      hp: Array.from(r.hp),
+      x: Array.from(r.x),
+      y: Array.from(r.y),
+      vy: Array.from(r.vy),
+      hitAt: Array.from(r.hitAt),
+      coreTime: Array.from(r.coreTime),
+      combo: r.combo,
+      lastManual: r.lastManual,
+      autoBank: r.autoBank,
+      spawnBank: r.spawnBank,
+    },
+  };
+}
+function number(v: number, min: number, max: number, int = false): number {
+  if (
+    typeof v !== 'number' ||
+    !Number.isFinite(v) ||
+    v < min ||
+    v > max ||
+    (int && !Number.isInteger(v))
+  )
+    throw new Error('Invalid save number');
+  return v;
+}
+function array(a: number[], length: number, min: number, max: number, int = false): number[] {
+  if (!Array.isArray(a) || a.length !== length) throw new Error('Invalid save array');
+  for (const v of a) number(v, min, max, int);
+  return a;
+}
+export function restore(json: string): Simulation | null {
+  try {
+    if (json.length > 1000000) return null;
+    const d = JSON.parse(json) as ReturnType<typeof snapshot>;
+    if (d.version !== 1 || typeof d.magnet !== 'boolean' || typeof d.relay !== 'boolean')
+      return null;
+    const s = new Simulation();
+    s.seed = number(d.seed, 0, 4294967295, true);
+    s.grid = generateMap(s.seed, true);
+    s.time = number(d.time, 0, 1e9);
+    s.dust = number(d.dust, 0, 1e12);
+    s.cores = number(d.cores, 0, 1e9, true);
+    s.refined = number(d.refined, 0, s.grid.total, true);
+    s.delivered = number(d.delivered, 0, s.grid.total, true);
+    s.overload = number(d.overload, 0, 15);
+    s.completedAt = number(d.completedAt, 0, s.time);
+    s.magnet = d.magnet;
+    s.relay = d.relay;
+    array(d.grid[0], 4096, 0, 5, true);
+    array(d.grid[1], 4096, 0, 80, true);
+    s.grid.remaining = 0;
+    for (let i = 0; i < 4096; i++) {
+      const t = d.grid[0][i],
+        hp = d.grid[1][i];
+      if (
+        (t && t !== s.grid.original[i]) ||
+        (t && (hp === 0 || hp > s.grid.maxHp[i])) ||
+        (!t && hp !== 0)
+      )
+        return null;
+      s.grid.type[i] = t;
+      s.grid.hp[i] = hp;
+      s.grid.dirty[i] = 1;
+      if (t) s.grid.remaining++;
+    }
+    s.economy.levels.set(array(d.levels, 8, 0, 15, true));
+    for (const u of UPGRADE) if (s.economy.levels[u.id] > u.max) return null;
+    s.milestones.set(array(d.flags, 3, 0, 1, true));
+    for (let i = 0; i < 3; i++)
+      if (s.milestones[i] && s.grid.progress < (i + 1) * 0.25) return null;
+    s.economy.apply(s);
+    s.returnMultiplier = s.milestones[1] ? 2 : 1;
+    s.superResonance = !!s.milestones[2];
+    s.fogRadius = s.milestones[0] ? 400 : 180;
+    if (!Array.isArray(d.hopper) || d.hopper.length > s.hopper.capacity) return null;
+    for (const t of d.hopper) s.hopper.push(number(t, 1, 5, true));
+    array(d.beacon, 3, -1024, 1024);
+    s.beacon.active = !!d.beacon[0];
+    s.beacon.x = d.beacon[1];
+    s.beacon.y = d.beacon[2];
+    if (!Array.isArray(d.ships) || d.ships.length !== s.harvesters.length) return null;
+    const states: HarvesterState[] = [
+      'IDLE',
+      'MOVING_TO_TILE',
+      'MINING',
+      'PICKUP',
+      'RETURNING',
+      'WAITING',
+    ];
+    for (let i = 0; i < d.ships.length; i++) {
+      const a = d.ships[i],
+        h = s.harvesters[i];
+      h.x = number(a.x, -1024, 1024);
+      h.y = number(a.y, -1024, 1024);
+      h.angle = number(a.angle, -10, 10);
+      if (!states.includes(a.state) || !Array.isArray(a.cargo) || a.cargo.length > 20) return null;
+      h.state = a.state;
+      h.target = number(a.target, -1, 4095, true);
+      h.orb = number(a.orb, -1, 4095, true);
+      h.miningBank = number(a.bank, 0, 2);
+      h.returned = number(a.returned, 0, s.grid.total, true);
+      for (const t of a.cargo) {
+        number(t, 1, 5, true);
+        h.cargo[h.count++] = t;
+        h.load += t === 3 ? 3 : 1;
+        h.heavy ||= t === 3;
+      }
+      if (h.load > h.capacity) return null;
+    }
+    if (!Array.isArray(d.orbs) || d.orbs.length > 4096) return null;
+    for (const row of d.orbs) {
+      array(row, 6, -1024, 1e9);
+      const [i, x, y, t, owner, age] = row;
+      number(i, 0, 4095, true);
+      number(t, 1, 5, true);
+      number(owner, -2, s.harvesters.length - 1, true);
+      number(x, -1024, 1024);
+      number(y, -1024, 1024);
+      number(age, 0, 1e9);
+      if (s.orbs.active[i]) return null;
+      s.orbs.active[i] = 1;
+      s.orbs.x[i] = x;
+      s.orbs.y[i] = y;
+      s.orbs.type[i] = t;
+      s.orbs.owner[i] = owner;
+      s.orbs.age[i] = age;
+      s.orbs.count++;
+      if (owner >= 0 && (s.harvesters[owner].state !== 'PICKUP' || s.harvesters[owner].orb !== i))
+        return null;
+    }
+    for (const h of s.harvesters)
+      if (
+        h.state === 'PICKUP' &&
+        (h.orb < 0 || !s.orbs.active[h.orb] || s.orbs.owner[h.orb] !== h.id)
+      )
+        return null;
+    s.orbs.cursor = number(d.orbCursor, 0, 4095, true);
+    s.cursorBank = number(d.cursorBank, 0, 1);
+    s.zoom = number(d.zoom, 0.8, 6);
+    s.macro.timer = number(d.macro.timer, 0, 0.3);
+    s.macro.cleaned = number(d.macro.cleaned, 0, s.grid.total, true);
+    s.macro.fading.set(array(d.macro.fading, 256, 0, 0.4));
+    const a = d.refinery,
+      r = s.refinery;
+    r.active.set(array(a.active, 6, 0, 2, true));
+    r.type.set(array(a.type, 6, 0, 5, true));
+    r.hp.set(array(a.hp, 6, 0, 3, true));
+    r.x.set(array(a.x, 6, 0, 480));
+    r.y.set(array(a.y, 6, 0, 520));
+    r.vy.set(array(a.vy, 6, 0, 1e9));
+    r.hitAt.set(array(a.hitAt, 6, -100, s.time));
+    r.coreTime.set(array(a.coreTime, 6, 0, 1));
+    r.combo = number(a.combo, 0, 100000, true);
+    r.lastManual = number(a.lastManual, -100, s.time);
+    r.autoBank = number(a.autoBank, 0, 1);
+    r.spawnBank = number(a.spawnBank, 0, 1e9);
+    for (let i = 0; i < 6; i++)
+      if (r.active[i] && (!r.type[i] || (r.active[i] === 1 && !r.hp[i]))) return null;
+    // Every removed tile must exist once in the physical resource pipeline or refined ledger.
+    if (s.grid.total - s.grid.remaining !== s.pendingResources + s.refined) return null;
+    return s;
+  } catch {
+    return null;
+  }
+}
+export function loadGame(): Simulation | null {
+  try {
+    const text = localStorage.getItem(SAVE_KEY);
+    return text ? restore(text) : null;
+  } catch {
+    return null;
+  }
+}
+export function saveGame(s: Simulation): boolean {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot(s)));
+    return true;
+  } catch {
+    return false;
+  }
+}

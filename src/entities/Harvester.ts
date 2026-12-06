@@ -1,0 +1,120 @@
+import type { Simulation } from '../core/Simulation.ts';
+import { worldX, worldY, Tile } from '../world/PlanetGrid.ts';
+export type HarvesterState =
+  'IDLE' | 'MOVING_TO_TILE' | 'MINING' | 'PICKUP' | 'RETURNING' | 'WAITING';
+export class Harvester {
+  readonly id: number;
+  x = 0;
+  y = 0;
+  angle = 0;
+  state: HarvesterState = 'IDLE';
+  target = -1;
+  orb = -1;
+  miningBank = 0;
+  readonly cargo = new Uint8Array(20);
+  count = 0;
+  load = 0;
+  capacity = 1;
+  speed = 64;
+  dps = 10;
+  heavy = false;
+  returned = 0;
+  constructor(id: number) {
+    this.id = id;
+    this.x = id * 5;
+    this.y = 0;
+  }
+  move(x: number, y: number, speed: number, dt: number): boolean {
+    const dx = x - this.x,
+      dy = y - this.y,
+      d = Math.hypot(dx, dy);
+    this.angle = Math.atan2(dy, dx);
+    if (d <= speed * dt + 1) {
+      this.x = x;
+      this.y = y;
+      return true;
+    }
+    this.x += (dx / d) * speed * dt;
+    this.y += (dy / d) * speed * dt;
+    return false;
+  }
+  receive(type: number): void {
+    this.cargo[this.count++] = type;
+    this.load += type === Tile.HEAVY ? 3 : 1;
+    this.heavy ||= type === Tile.HEAVY;
+    this.orb = -1;
+    this.state = 'IDLE';
+  }
+  update(sim: Simulation, dt: number): void {
+    if (this.state === 'WAITING' || this.state === 'RETURNING') {
+      const rx = sim.relay && sim.beacon.active ? sim.beacon.x : 0,
+        ry = sim.relay && sim.beacon.active ? sim.beacon.y : 0;
+      const speed = this.speed * 2.5 * (this.heavy ? 0.5 : 1) * sim.returnMultiplier;
+      if (this.state === 'WAITING' && Math.hypot(rx - this.x, ry - this.y) > 3)
+        this.state = 'RETURNING';
+      if (this.move(rx, ry, speed, dt)) {
+        while (this.count && sim.hopper.push(this.cargo[0])) {
+          this.load -= this.cargo[0] === Tile.HEAVY ? 3 : 1;
+          this.cargo.copyWithin(0, 1, this.count);
+          this.count--;
+          this.returned++;
+          sim.delivered++;
+        }
+        this.heavy = false;
+        for (let i = 0; i < this.count; i++) this.heavy ||= this.cargo[i] === Tile.HEAVY;
+        if (this.count) {
+          this.state = 'WAITING';
+          return;
+        }
+        this.load = 0;
+        this.heavy = false;
+        this.state = 'IDLE';
+        this.target = -1;
+      }
+      return;
+    }
+    if (this.state === 'IDLE') {
+      if (this.load >= this.capacity) {
+        this.state = 'RETURNING';
+        return;
+      }
+      this.orb = sim.findOrb(this);
+      if (this.orb >= 0) {
+        sim.orbs.owner[this.orb] = this.id;
+        this.state = 'PICKUP';
+        return;
+      }
+      this.target = sim.findTarget(this);
+      if (this.target < 0) {
+        if (this.count) this.state = 'RETURNING';
+        return;
+      }
+      this.state = 'MOVING_TO_TILE';
+    }
+    if (this.state === 'PICKUP') {
+      if (this.orb < 0 || !sim.orbs.active[this.orb]) {
+        this.orb = -1;
+        this.state = 'IDLE';
+        return;
+      }
+      this.move(sim.orbs.x[this.orb], sim.orbs.y[this.orb], this.speed, dt);
+      return;
+    }
+    if (!sim.grid.type[this.target]) {
+      this.target = -1;
+      this.state = 'IDLE';
+      return;
+    }
+    const tx = worldX(this.target),
+      ty = worldY(this.target);
+    if (this.state === 'MOVING_TO_TILE' && this.move(tx, ty, this.speed, dt)) this.state = 'MINING';
+    if (this.state === 'MINING') {
+      this.miningBank += this.dps * (sim.overload > 0 ? 1.5 : 1) * dt;
+      if (this.miningBank >= 1) {
+        const amount = Math.floor(this.miningBank);
+        this.miningBank -= amount;
+        sim.hitTile(this.target, amount, this.id);
+      }
+    }
+  }
+}

@@ -1,0 +1,82 @@
+import type { Simulation } from '../core/Simulation.ts';
+import { UPGRADE } from '../core/EconomyManager.ts';
+export class UpgradeDrawer {
+  readonly sim: Simulation;
+  readonly root: HTMLElement;
+  readonly buttons: HTMLButtonElement[] = [];
+  open = innerWidth > 850;
+  onLayout: () => void = () => {};
+  constructor(sim: Simulation) {
+    this.sim = sim;
+    const groups = [
+      ['collection', '01', 'Thu thập'],
+      ['capacity', '02', 'Sức chứa trạm'],
+      ['processing', '03', 'Xử lý'],
+    ];
+    const html = groups
+      .map(
+        ([key, num, title]) =>
+          `<section class="upgrade-branch" data-branch="${key}"><h3><span>${num}</span> ${title}<em>TẮC NGHẼN</em></h3>${UPGRADE.filter(
+            (u) => u.branch === key,
+          )
+            .map(
+              (u) =>
+                `<button class="upgrade-row" data-upgrade="${u.id}"><span class="upgrade-copy"><b>${u.name}</b><small>${u.hint}</small><span class="upgrade-level" id="level-${u.id}">0 / ${u.max}</span></span><span class="upgrade-price" id="price-${u.id}">${u.base}<small>BỤI</small></span></button>`,
+            )
+            .join('')}</section>`,
+      )
+      .join('');
+    document
+      .querySelector('#app')!
+      .insertAdjacentHTML(
+        'beforeend',
+        `<button id="toggle-upgrades" class="drawer-toggle" aria-expanded="${this.open}">NÂNG CẤP <span>↗</span></button><aside id="upgrades" class="upgrade-drawer"><div class="drawer-heading"><small>STATION SYSTEMS</small><h2>Nâng cấp vận hành</h2></div><div class="upgrade-scroll">${html}</div><button id="open-tech" class="tech-button" disabled>◇ PHÒNG CÔNG NGHỆ <span>GIAI ĐOẠN 06</span></button><p class="drawer-note">Ba mắt xích. Một dòng tài nguyên.</p></aside><div class="milestones"><small>CỘT MỐC HÀNH TINH</small><span data-milestone="0"><b>25%</b> +1 máy</span><span data-milestone="1"><b>50%</b> ×2 bay về</span><span data-milestone="2"><b>75%</b> Siêu cộng hưởng</span></div>`,
+      );
+    this.root = document.querySelector('#upgrades')!;
+    for (const b of this.root.querySelectorAll<HTMLButtonElement>('[data-upgrade]'))
+      this.buttons.push(b);
+    document.querySelector('#toggle-upgrades')!.addEventListener('click', () => {
+      this.open = !this.open;
+      this.layout();
+      this.onLayout();
+    });
+    this.root.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-upgrade]');
+      if (b) {
+        this.sim.economy.buy(this.sim, Number(b.dataset.upgrade));
+        this.update();
+      }
+    });
+    this.layout();
+    this.update();
+  }
+  layout(): void {
+    document.body.classList.toggle('drawer-open', this.open);
+    this.root.hidden = !this.open;
+    document.querySelector('#toggle-upgrades')!.setAttribute('aria-expanded', String(this.open));
+  }
+  update(): void {
+    const s = this.sim,
+      e = s.economy;
+    for (const b of this.buttons) {
+      const id = Number(b.dataset.upgrade),
+        u = UPGRADE[id],
+        max = e.levels[id] >= u.max;
+      b.disabled = max || s.dust < e.cost(id);
+      b.classList.toggle('maxed', max);
+      const level = b.querySelector('.upgrade-level')!,
+        label = 'CẤP ' + e.levels[id] + ' / ' + u.max;
+      if (level.textContent !== label) level.textContent = label;
+      const key = max ? 'MAX' : String(e.cost(id));
+      if (b.dataset.price !== key) {
+        b.dataset.price = key;
+        b.querySelector('.upgrade-price')!.innerHTML = max ? 'MAX' : key + '<small>BỤI</small>';
+      }
+    }
+    for (const section of this.root.querySelectorAll<HTMLElement>('[data-branch]'))
+      section.classList.toggle('bottleneck', section.dataset.branch === e.bottleneck(s));
+    for (const el of document.querySelectorAll<HTMLElement>('[data-milestone]'))
+      el.classList.toggle('earned', !!s.milestones[Number(el.dataset.milestone)]);
+    document.querySelector('#fleet')!.textContent = s.harvesters.length + ' MÁY';
+  }
+}
