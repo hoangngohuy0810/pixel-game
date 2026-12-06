@@ -1,3 +1,4 @@
+import { MiningFrontier } from '../world/MiningFrontier.ts';
 import { EconomyManager } from './EconomyManager.ts';
 import { RefineryChamber } from '../station/RefineryChamber.ts';
 import { MacroLOD } from '../world/MacroLOD.ts';
@@ -9,6 +10,7 @@ import { OrbPool } from '../entities/OrbPool.ts';
 import { ParticlePool, WavePool } from '../entities/ParticlePool.ts';
 import { RawHopper } from './RawHopper.ts';
 export class Simulation {
+  readonly frontier = new MiningFrontier();
   readonly economy = new EconomyManager();
   readonly milestones = new Uint8Array(3);
   fogRadius = 180;
@@ -47,8 +49,12 @@ export class Simulation {
       travel = Infinity;
     const bx = this.beacon.active ? this.beacon.x : 0,
       by = this.beacon.active ? this.beacon.y : 0;
+    this.frontier.ensure(this.grid);
     for (let i = 0; i < 4096; i++) {
-      if (!this.grid.exposed(i) || (this.grid.type[i] === Tile.HEAVY && h.capacity - h.load < 3))
+      if (
+        !this.frontier.boundary[i] ||
+        (this.grid.type[i] === Tile.HEAVY && h.capacity - h.load < 3)
+      )
         continue;
       let reserved = false;
       for (const other of this.harvesters)

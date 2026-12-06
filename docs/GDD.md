@@ -92,3 +92,7 @@ SFX AudioContext thuần: gọt tần số thấp, tách vỏ và chuông tăng 
 6. Khoáng hiếm/hành vi, Tech Lab, toàn vòng 0–100%, cân bằng 12–15 phút, tổng kết. DoD: không runtime error, kiểm tra bộ nhớ và trải nghiệm đầy đủ.
 
 Các phase chỉ được đánh dấu hoàn tất sau khi kiểm tra: xem [PHASES.md](PHASES.md).
+
+## Hiệu chỉnh sau khi chơi thử
+
+Theo yêu cầu sửa lỗi của người dùng: cờ chỉ hướng đào từ vùng trống nối với trạm ra phía cờ, không cho máy bắt đầu từ mép ngoài hoặc hố rời gần cờ. Cập nhật này thay cách hiểu biên ở mục 3.3; các tham số kinh tế giữ nguyên. Save đang có được giữ và các lệnh đào ngoài biên hợp lệ được chọn lại khi chạy bản sửa.

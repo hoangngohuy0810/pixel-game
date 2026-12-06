@@ -20,6 +20,14 @@ const phase = Number(process.argv[2] || 1);
 await page.goto(process.env.TEST_URL || 'http://127.0.0.1:5173', { waitUntil: 'networkidle' });
 if (phase >= 2) {
   await page.mouse.click(800, 450);
+  await page.waitForTimeout(100);
+  const directed = await page.evaluate(() => {
+    const { sim } = window.__core,
+      i = sim.harvesters[0].target;
+    return { x: ((i % 64) - 32) * 8 + 4, y: (Math.floor(i / 64) - 32) * 8 + 4 };
+  });
+  if (directed.x <= 0 || Math.hypot(directed.x, directed.y) >= 40)
+    throw new Error('Beacon jumped to outer rim: ' + JSON.stringify(directed));
   const state = await page.evaluate(() => {
     const { sim } = window.__core;
     for (let n = 0; n < 7200 && sim.harvesters[0].state !== 'WAITING'; n++) {

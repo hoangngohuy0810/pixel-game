@@ -107,7 +107,9 @@ const loaded = await page.evaluate(() => ({
   relay: window.__core.sim.relay,
 }));
 assert(loaded.time >= saved.time && loaded.time < saved.time + 2);
-assert.equal(loaded.progress, saved.progress);
+// The live game can advance between taking the sample and pagehide saving it.
+assert(loaded.progress >= saved.progress && loaded.progress - saved.progress < 0.01);
+assert(loaded.refined >= saved.refined);
 assert(loaded.magnet && loaded.relay);
 console.log('Phase 6 UI: station, Tech Lab purchases, pointer magnet, save/reload passed');
 await context.close();

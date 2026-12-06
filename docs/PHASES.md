@@ -48,6 +48,6 @@ Chỉ đánh dấu sau khi kiểm tra tiêu chí tương ứng. Các Phase 1–5
 - [x] Tech Lab mua từ tính và Relay bằng Lõi; cờ thành điểm nộp hàng.
 - [x] Chạy 0–100% và tinh luyện hết; 3 seed đạt 12–15 phút dọn bề mặt; màn tổng kết hoạt động.
 - [x] Save/load giữa chuyến bay, giữa gom Macro và khi Geode rơi/trượt; kiểm tra dữ liệu hỏng.
-- [x] DoD: 16 tests pass, production build pass, browser không lỗi, các pool/buffer hữu hạn và kiểm tra heap; review hình desktop/mobile.
+- [x] DoD: 22 tests pass, production build pass, browser không lỗi, các pool/buffer hữu hạn và kiểm tra heap; review hình desktop/mobile.
       Bằng chứng: rare-save/relay/progression tests, artifacts/balance.json, final-browser.json, production-browser.json.
       Chi tiết và giới hạn phép đo: [VALIDATION.md](VALIDATION.md).

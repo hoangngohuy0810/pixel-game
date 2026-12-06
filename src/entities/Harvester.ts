@@ -9,6 +9,7 @@ export class Harvester {
   angle = 0;
   state: HarvesterState = 'IDLE';
   target = -1;
+  targetBeaconRevision = 0;
   orb = -1;
   miningBank = 0;
   readonly cargo = new Uint8Array(20);
@@ -46,6 +47,14 @@ export class Harvester {
     this.state = 'IDLE';
   }
   update(sim: Simulation, dt: number): void {
+    if (
+      (this.state === 'MOVING_TO_TILE' || this.state === 'MINING') &&
+      (this.targetBeaconRevision !== sim.beacon.revision ||
+        !sim.frontier.has(sim.grid, this.target))
+    ) {
+      this.target = -1;
+      this.state = 'IDLE';
+    }
     if (this.state === 'WAITING' || this.state === 'RETURNING') {
       const rx = sim.relay && sim.beacon.active ? sim.beacon.x : 0,
         ry = sim.relay && sim.beacon.active ? sim.beacon.y : 0;
@@ -85,6 +94,7 @@ export class Harvester {
         return;
       }
       this.target = sim.findTarget(this);
+      this.targetBeaconRevision = sim.beacon.revision;
       if (this.target < 0) {
         if (this.count) this.state = 'RETURNING';
         return;

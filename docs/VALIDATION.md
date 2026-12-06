@@ -3,7 +3,7 @@
 ## Build và logic
 
 - TypeScript strict, noUnusedLocals/noUnusedParameters; `npm run build` thành công.
-- 16 kiểm tra có ý nghĩa: lưới, vùng an toàn, dirty tile, cờ và chọn ô, tốc độ/đầy kho, pool, camera, Macro, Geode/tiền/combo, nâng cấp/cột mốc, khoáng hiếm, save và toàn vòng.
+- 22 kiểm tra có ý nghĩa: lưới, vùng an toàn, dirty tile, cờ và chọn ô, tốc độ/đầy kho, pool, camera, Macro, Geode/tiền/combo, nâng cấp/cột mốc, khoáng hiếm, save và toàn vòng.
 - Save roundtrip cho cùng diễn tiến sau tải; dữ liệu hỏng bị từ chối.
 - Không có game engine hoặc framework UI trong runtime bundle.
 
@@ -13,9 +13,9 @@ Phương pháp: bước mô phỏng 1/60 giây, 0 tiền ban đầu; vuốt ngan
 
 | Seed  |       Dọn bề mặt | Tinh luyện hết | Tài nguyên tinh luyện | Lần lưu/tải |
 | ----- | ---------------: | -------------: | --------------------: | ----------: |
-| 68142 | 877,95 s (14:37) |       892,80 s |           3203 / 3203 |          21 |
-| 9123  | 882,83 s (14:42) |       897,37 s |           3203 / 3203 |          21 |
-| 2026  | 876,65 s (14:36) |       893,10 s |           3203 / 3203 |          21 |
+| 68142 | 882,42 s (14:42) |       898,43 s |           3203 / 3203 |          21 |
+| 9123  | 884,43 s (14:44) |       899,70 s |           3203 / 3203 |          21 |
+| 2026  | 884,10 s (14:44) |       902,10 s |           3203 / 3203 |          22 |
 
 Bất biến tài nguyên được kiểm tra mỗi giây mô phỏng. Mọi cột mốc và hai công nghệ đều được đạt; không kẹt Heavy Core, Zero-G hoặc tài nguyên Macro. Kịch bản không cố tối ưu chiến thuật. Người thật có thể chơi nhanh/chậm hơn; chưa có đo usability hoặc cân bằng bằng người chơi.
 
@@ -46,3 +46,7 @@ Bản dist đã được phục vụ tại /pixel-game/: JS và CSS đều HTTP 
 Ngày 2026-12-07, source đã push lên nhánh main của hoangngohuy0810/pixel-game và xuất bản tại https://hoangngohuy0810.github.io/pixel-game/. GitHub Actions chạy thành công cả 16 tests và production build. Bản public đã được kiểm tra bằng scripts/published-check.mjs: HTTP 200 cho trang/JS/CSS; đặt cờ, Space/khoang, nút âm thanh và Tech Lab đều hoạt động; không có lỗi trình duyệt. Kết quả và ảnh ở artifacts/published.json, artifacts/published.png.
 
 Workflow Pages tự kích hoạt khi push vào main, kiểm tra/build trước khi deploy và có thể chạy thủ công qua Actions. Phiên bản các action được kiểm tra từ GitHub Releases chính thức. Dữ liệu tiến trình lưu theo trình duyệt và origin; bản lưu localhost không tự chuyển sang domain GitHub Pages.
+
+## Hồi quy cờ mục tiêu
+
+Bổ sung 6 kiểm tra: cờ ở bốn hướng đều khởi đào từ gần trạm; hố rời không được chọn; biên cache tiến sau khi phá ô; đường hầm ra rìa không thông với chân không bên ngoài; đổi cờ đổi lệnh đang đào; save cũ giữ HP/tiến trình và tự chọn lại lệnh mép ngoài. Browser còn kiểm tra tọa độ mục tiêu gần trạm sau một click đặt cờ thực. Mô phỏng ba seed vẫn đạt 100% trong khoảng 14:42–14:45, bảo toàn 3203/3203 khoáng vật.

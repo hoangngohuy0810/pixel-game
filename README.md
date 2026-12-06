@@ -15,7 +15,7 @@ Mở http://127.0.0.1:5173. Build: `npm run build`; thử bản build: `npm run 
 
 ## Cách chơi
 
-- Máy tự đào các ô biên gần trạm; click/tap trên tiểu hành tinh để đặt cờ ưu tiên.
+- Máy đào từ biên nối với vùng đã mở quanh trạm. Click/tap để đặt cờ hướng khai thác: máy đào dần từ trong ra phía cờ, không nhảy tới mép ngoài.
 - Click trạm, nút Khoang tinh luyện hoặc Space để chuyển sang buồng Geode. Vuốt qua đá 2–3 lần để tách lõi.
 - Búa tự động vẫn chạy khi đóng khoang. Phá 10 Geode thủ công liên tục, không ngắt quá 5 giây, cho +50% tốc độ đào trong 15 giây.
 - Cuộn chuột để zoom 0.8×–6× theo con trỏ. Giữ chuột giữa/phải để pan. Điện thoại có nút −/+ và kéo bằng ngón tay.
@@ -50,7 +50,7 @@ Các fixture kiểm thử chỉ truy cập trạng thái qua hook dev; bản bui
 
 Chơi bản công khai: [Crust & Core](https://hoangngohuy0810.github.io/pixel-game/).
 
-Mỗi lần push commit lên nhánh `main`, workflow **Deploy game to GitHub Pages** tự chạy `npm ci`, 16 tests và production build, rồi cập nhật site khi tất cả thành công. Có thể xem tiến trình trong [GitHub Actions](https://github.com/hoangngohuy0810/pixel-game/actions). Nếu build/deploy lỗi, bản trước vẫn được giữ lại. Commit ở nhánh khác cần merge vào main để cập nhật trang.
+Mỗi lần push commit lên nhánh `main`, workflow **Deploy game to GitHub Pages** tự chạy `npm ci`, bộ kiểm tra và production build, rồi cập nhật site khi tất cả thành công. Có thể xem tiến trình trong [GitHub Actions](https://github.com/hoangngohuy0810/pixel-game/actions). Nếu build/deploy lỗi, bản trước vẫn được giữ lại. Commit ở nhánh khác cần merge vào main để cập nhật trang.
 
 Repo: [hoangngohuy0810/pixel-game](https://github.com/hoangngohuy0810/pixel-game). Kiểm tra bản public bằng `node scripts/published-check.mjs`.
 

@@ -35,3 +35,7 @@ Save không hợp lệ không được áp dụng. Không serialize các hiệu 
 ## Đóng gói về sau
 
 Build tạo site tĩnh trong dist, asset tương đối. Lớp mô phỏng không phụ thuộc nền tảng; adapter localStorage/Canvas/WebAudio nằm ngoài logic kinh tế và thế giới. Tauri/Electron chưa được thêm ở MVP.
+
+## Biên khai thác nối với trạm
+
+MiningFrontier flood-fill vùng trống bắt đầu tại ô trạm bằng các TypedArray và hàng đợi cố định. Chỉ ô đặc tiếp giáp vùng này được chọn để đào. Khoảng không ngoài hình tròn bị loại khỏi flood-fill, kể cả sau khi đường hầm chạm rìa. Kết quả được cache theo grid/revision và tự dựng lại khi tải save; không thay định dạng save. Dời cờ hủy lệnh đi/đào cũ để chọn hướng mới, giữ nguyên hạt đã nhận và hàng đang trả về.

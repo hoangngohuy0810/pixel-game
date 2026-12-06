@@ -31,6 +31,7 @@ export class PlanetGrid {
     this.type[i] = type;
     this.hp[i] = HP[type];
     this.maxHp[i] = HP[type];
+    this.revision++;
     this.original[i] = type;
     this.dirty[i] = 1;
     if (type) {

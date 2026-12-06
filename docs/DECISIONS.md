@@ -11,12 +11,13 @@ Nguồn thiết kế: GDD PROJECT CORE PEEL do người dùng gửi ngày 2026-1
 5. Zero-G tinh luyện trả 3 Bụi, Resonant Node trả 4 Bụi; không trả Lõi. Heavy Core trả 6 Bụi +1 Lõi.
 6. Combo thủ công ngắt sau 5 giây. Búa tự động không tăng hoặc xóa chuỗi; mỗi mốc 10 thủ công làm mới buff +50% đào trong 15 giây.
 7. Tối đa 5 máy: 1 ban đầu +3 mua +1 miễn phí tại 25%.
+8. Hiệu chỉnh sau khi test: cờ chỉ định hướng đào từ biên thông với vùng trống quanh trạm; không chọn mép ngoài hoặc hố rời rạc gần cờ. Khi đổi cờ, máy đang đi/đào đổi mục tiêu ngay; máy đang chở hàng tiếp tục bảo toàn hàng.
 
 ## Các lựa chọn triển khai trong phần GDD chưa ấn định
 
 - Vùng bán kính <5, ngoài ô an toàn 5×5, là đá. Tọa độ thế giới (0,0) ở mép ô (32,32), trạm nằm trong khoảng an toàn.
 - Tốc độ máy ban đầu 64 pixel thế giới/giây, đào 10 HP/giây. Phần trăm tăng chỉ số cộng theo cấp.
-- Nếu nhiều ô cùng gần cờ/trạm nhất, chọn ô gần máy nhất để tránh đường bay qua lại không cần thiết. Không đổi ưu tiên khoảng cách đến cờ.
+- Nếu nhiều ô cùng gần cờ/trạm nhất, chọn ô gần máy nhất để tránh đường bay qua lại không cần thiết. Chỉ so sánh khoảng cách tới cờ trong tập biên nối với trạm. Không đi vòng qua khoảng không ngoài hành tinh để mở thêm biên xa.
 - Kho Thô tính theo số Geode; trọng lượng Heavy =3 chỉ áp dụng cho khoang máy theo GDD.
 - Khoang có 6 chỗ vật lý. Geode rơi bằng trọng lực 2200 đơn vị/giây², cấp liệu mỗi 0,14 giây khi có chỗ; lõi đi tới phễu trong 0,3 giây. Búa nền ban đầu 0,65 lần đập/giây.
 - Nút cộng hưởng gây 25 sát thương lên tối đa 8 ô thường kề bên; không phá khoáng hiếm bằng AoE.
