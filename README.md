@@ -16,8 +16,9 @@ Mở http://127.0.0.1:5173. Build: `npm run build`; thử bản build: `npm run 
 ## Cách chơi
 
 - Máy đào từ biên nối với vùng đã mở quanh trạm. Click/tap để đặt cờ hướng khai thác: máy đào dần từ trong ra phía cờ, không nhảy tới mép ngoài.
-- Click trạm, nút Khoang tinh luyện hoặc Space để chuyển sang buồng Geode. Vuốt qua đá 2–3 lần để tách lõi.
-- Búa tự động vẫn chạy khi đóng khoang. Phá 10 Geode thủ công liên tục, không ngắt quá 5 giây, cho +50% tốc độ đào trong 15 giây.
+- Click trạm, nút Khoang tinh luyện hoặc Space để vào màn POV riêng. Trong trạm chỉ có chỉ số Kho Thô/Bụi/Lõi và nút về bản đồ; không hiển thị các nút, camera hoặc bảng nâng cấp của bản đồ.
+- Chạm khay thô bên trái bàn hoặc nhấn E để lấy một mẻ đá. Chạm đá 2–3 lần hoặc giữ và vuốt búa để đập vỏ; lõi tự trượt vào khay và cộng tiền.
+- Ban đầu không có cấp đá hoặc đập tự động. Mua cấp đầu của bộ tinh luyện bằng 20 Bụi để lắp máy; các cấp sau tăng tốc. Máy đã lắp vẫn chạy khi đóng khoang. Phá 10 Geode thủ công liên tục, không ngắt quá 5 giây, cho +50% tốc độ đào trong 15 giây.
 - Cuộn chuột để zoom 0.8×–6× theo con trỏ. Giữ chuột giữa/phải để pan. Điện thoại có nút −/+ và kéo bằng ngón tay.
 - Nâng cấp ba nhánh để cân bằng thu thập, Kho Thô và tinh luyện. Kho đầy khiến máy chờ giữ hàng.
 - Heavy Core cần khoang chứa ít nhất 3; một khối chiếm 3 sức chứa, làm tốc độ bay về giảm 50%, trả 6 Bụi + 1 Lõi.
@@ -41,6 +42,7 @@ Trong lúc Vite đang chạy:
 ```sh
 node scripts/browser-check.mjs 5
 node scripts/final-browser-check.mjs
+node scripts/pov-browser-check.mjs
 ```
 
 Công cụ trình duyệt dùng Microsoft Edge nếu có, hoặc Chromium của Playwright (`npx playwright install chromium`).

@@ -24,7 +24,8 @@ export function playthrough(seed: number, roundtrip = false, existing?: Simulati
     if (swipe >= 0.3) {
       swipe -= 0.3;
       dir = !dir;
-      s.refinery.swipe(s, dir ? 0 : 480, 325, dir ? 480 : 0, 325);
+      s.refinery.loadBatch(s);
+      for (const y of [290, 390]) s.refinery.swipe(s, dir ? 0 : 480, y, dir ? 480 : 0, y);
     }
     if (frame % 60 === 0) {
       if (next < PURCHASE_PLAN.length && s.economy.buy(s, PURCHASE_PLAN[next])) next++;

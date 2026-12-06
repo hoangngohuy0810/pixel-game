@@ -64,6 +64,8 @@ try {
   );
   await page.click('#enter-chamber');
   assert(await page.locator('#chamber').isVisible());
+  assert(!(await page.locator('#world').isVisible()));
+  assert(!(await page.locator('#app>header').isVisible()));
   await page.click('#close-chamber');
   await page.waitForTimeout(1000);
   const fps = await page.evaluate(

@@ -94,7 +94,7 @@ export class EconomyManager {
       h.dps = 10 + 5 * this.levels[1];
     }
     sim.hopper.capacity = HOPPER[this.levels[4]];
-    sim.refinery.autoRate = 0.65 * (1 + 0.25 * this.levels[5]);
+    sim.refinery.autoRate = this.levels[5] > 0 ? 0.65 * (1 + 0.25 * (this.levels[5] - 1)) : 0;
     sim.refinery.radius = 22 * (1 + 0.2 * this.levels[6]);
     sim.refinery.efficiency = 1 + 0.15 * this.levels[7];
   }

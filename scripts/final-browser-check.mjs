@@ -192,8 +192,9 @@ await dp.evaluate(() => {
     sim.refinery.active[i] = 1;
     sim.refinery.type[i] = i === 3 ? 3 : i === 4 ? 4 : i === 5 ? 5 : 2;
     sim.refinery.hp[i] = 3;
-    sim.refinery.x[i] = 55 + i * 72;
-    sim.refinery.y[i] = 325;
+    sim.refinery.x[i] = [110, 240, 370, 100, 240, 380][i];
+    sim.refinery.y[i] = [285, 290, 282, 385, 393, 382][i];
+    sim.refinery.drop[i] = 0;
   }
 });
 await dp.screenshot({ path: 'artifacts/refinery-final.png' });

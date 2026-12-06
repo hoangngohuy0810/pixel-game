@@ -28,7 +28,7 @@ Chỉ đánh dấu sau khi kiểm tra tiêu chí tương ứng. Các Phase 1–5
 
 ## Phase 4 — Khoang và âm thanh
 
-- [x] Click trạm/Space, split view và góc quan sát hành tinh.
+- [x] Click trạm/Space, màn POV riêng và góc quan sát hành tinh.
 - [x] Geode rơi, vuốt 2–3 lần, búa nền, lõi trượt rồi trả tiền.
 - [x] WebAudio, bụi/rung, pitch combo và 10-combo → +50% đào trong 15 giây.
 - [x] DoD: vuốt thực trên browser, âm thanh/mute, đúng tiền và buff.
@@ -48,6 +48,8 @@ Chỉ đánh dấu sau khi kiểm tra tiêu chí tương ứng. Các Phase 1–5
 - [x] Tech Lab mua từ tính và Relay bằng Lõi; cờ thành điểm nộp hàng.
 - [x] Chạy 0–100% và tinh luyện hết; 3 seed đạt 12–15 phút dọn bề mặt; màn tổng kết hoạt động.
 - [x] Save/load giữa chuyến bay, giữa gom Macro và khi Geode rơi/trượt; kiểm tra dữ liệu hỏng.
-- [x] DoD: 22 tests pass, production build pass, browser không lỗi, các pool/buffer hữu hạn và kiểm tra heap; review hình desktop/mobile.
+- [x] DoD: 26 tests pass, production build pass, browser không lỗi, các pool/buffer hữu hạn và kiểm tra heap; review hình desktop/mobile.
       Bằng chứng: rare-save/relay/progression tests, artifacts/balance.json, final-browser.json, production-browser.json.
       Chi tiết và giới hạn phép đo: [VALIDATION.md](VALIDATION.md).
+
+Kiểm tra bổ sung POV: 26 tests logic; scripts/pov-browser-check.mjs xác nhận desktop/touch, chỉ nút về bản đồ được hiện trong trạm, lấy đá thủ công, 2–3 lần đập, tự thu lõi và tương thích save.

@@ -67,6 +67,12 @@ export class UpgradeDrawer {
       const level = b.querySelector('.upgrade-level')!,
         label = 'CẤP ' + e.levels[id] + ' / ' + u.max;
       if (level.textContent !== label) level.textContent = label;
+      if (id === 5) {
+        b.querySelector('.upgrade-copy b')!.textContent =
+          e.levels[5] === 0 ? 'Lắp bộ tinh luyện tự động' : 'Tốc độ bộ tinh luyện';
+        b.querySelector('.upgrade-copy>small')!.textContent =
+          e.levels[5] === 0 ? 'Mở cấp liệu và đập tự động' : '+25% tốc độ vận hành / cấp';
+      }
       const key = max ? 'MAX' : String(e.cost(id));
       if (b.dataset.price !== key) {
         b.dataset.price = key;

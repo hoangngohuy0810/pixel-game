@@ -1,4 +1,5 @@
 import './style.css';
+import './station/station-screen.css';
 import { Simulation } from './core/Simulation.ts';
 import { loadGame, saveGame } from './core/SaveManager.ts';
 import { MainCanvasRenderer } from './render/MainCanvasRenderer.ts';
@@ -14,13 +15,17 @@ document.querySelector('#app')!.innerHTML = `
 <header><div class="brand"><strong>CRUST <i>&</i> CORE</strong><small>ORBITAL EXTRACTION PROGRAM</small></div><div class="planet-info"><span>DUST ASTEROID</span><small>SECTOR 01 / 64 × 64</small></div><div class="progress-area"><label>ĐÃ KHAI THÁC <output id="progress">0.0%</output></label><div class="progress-track"><div id="progress-fill"></div></div></div><div class="currency"><small>BỤI NĂNG LƯỢNG</small><b id="dust">0</b></div><div class="currency"><small>LÕI TINH KHIẾT</small><b id="cores">0</b></div><button id="sound" aria-label="Bật tắt âm thanh">ÂM BẬT</button></header>
 <div class="sector-tag"><span class="live-dot"></span> LIVE FEED <span> / </span> TIỂU HÀNH TINH BỤI <span> / </span> <time id="clock">00:00</time></div>
 <div id="guide" class="guide"><b>01 / ĐIỀU PHỐI</b><span>Đặt cờ trên bề mặt để dẫn đội máy.<br>Bấm trạm hoặc Space để tách vỏ Geode.</span></div>
-<section id="chamber" class="chamber" hidden><div class="panel-heading"><div><small>STATION INTERIOR</small><h2>Khoang tinh luyện</h2></div><button id="close-chamber" aria-label="Đóng khoang">×</button></div><p>Vuốt qua lớp vỏ. Combo 10: +50% đào trong 15 giây.</p><div class="chamber-surface"><canvas id="refinery" width="960" height="1040" aria-label="Vuốt để đập Geode"></canvas></div><div class="chamber-status"><span>BÚA TỰ ĐỘNG ĐANG CHẠY</span><span id="on-table">0 / 6 GEODE</span></div></section>
+<section id="chamber" class="chamber" aria-label="Khoang trạm góc nhìn thứ nhất" hidden><div class="chamber-surface"><canvas id="refinery" width="1280" height="960" aria-label="Chạm khay thô bên trái hoặc nhấn E để lấy đá; chạm đá hoặc giữ và vuốt búa để đập"></canvas></div><div class="station-hud"><div class="station-title"><small>TRẠM 01 / GÓC NHÌN THỨ NHẤT</small><h2>Bàn tách khoáng</h2></div><div class="station-counter"><small>KHO THÔ</small><b id="station-stock">0 / 5</b></div><div class="station-counter"><small>BỤI NĂNG LƯỢNG</small><b id="station-dust">0</b></div><div class="station-counter"><small>LÕI TINH KHIẾT</small><b id="station-cores">0</b></div><button id="close-chamber">← BẢN ĐỒ</button></div><div class="station-bottom"><p id="bench-help">Chạm khay thô bên trái để lấy đá. Chạm đá hoặc giữ và vuốt búa để đập vỏ.</p><div class="bench-readouts"><span id="bench-combo">COMBO 0 / 10</span><div class="chamber-status"><span id="work-mode">THAO TÁC THỦ CÔNG</span><span id="on-table">0 / 6 GEODE</span></div></div></div></section>
 <div class="mineral-legend"><span class="dust-dot">BỤI</span><span class="stone-dot">ĐÁ</span><span class="heavy-dot">HEAVY CORE</span><span class="zero-dot">ZERO-G</span><span class="node-dot">CỘNG HƯỞNG</span></div>
 <div id="toast" role="status"></div>
 <footer><button id="enter-chamber" class="primary">KHOANG TINH LUYỆN <kbd>SPACE</kbd></button><div class="hopper"><label>KHO THÔ <b id="raw">0 / 5</b></label><div class="hopper-track"><div id="raw-fill"></div></div></div><span id="fleet">1 MÁY</span><div class="controls">CLICK: CỜ · CUỘN: ZOOM · GIỮ CHUỘT PHẢI/GIỮA: PAN</div><button id="recenter" title="Đưa camera về trạm">⌖</button><button id="zoom-out" class="touch-zoom" aria-label="Thu nhỏ">−</button><button id="zoom-in" class="touch-zoom" aria-label="Phóng to">+</button><span id="zoom">1.20×</span><output id="fps">60 FPS</output></footer>
 <div class="save-status"><span id="save-state">TỰ ĐỘNG LƯU</span> <button class="restart">CHƠI LẠI</button></div>`;
 const drawer = new UpgradeDrawer(sim);
-const view = new RefineryView(document.querySelector<HTMLCanvasElement>('#refinery')!, sim);
+const view = new RefineryView(
+  document.querySelector<HTMLCanvasElement>('#refinery')!,
+  sim,
+  renderer.buffer.canvas,
+);
 const lab = new TechLabModal(sim),
   completion = new CompletionModal(sim);
 if (import.meta.env.DEV)
@@ -43,26 +48,34 @@ sim.onEvent = (name, value) => {
     toastUntil = sim.time + 4;
   }
 };
+let drawerBeforeChamber = drawer.open;
 function layout(): void {
-  renderer.camera.width = view.open
-    ? innerWidth * 0.4
-    : drawer.open && innerWidth > 850
-      ? innerWidth - 350
-      : innerWidth;
+  renderer.camera.width = drawer.open && innerWidth > 850 ? innerWidth - 350 : innerWidth;
   document.body.classList.toggle('chamber-open', view.open);
+  document.body.classList.toggle('station-screen', view.open);
   view.fit();
 }
 drawer.onLayout = layout;
 layout();
-function toggleChamber(): void {
-  if (innerWidth <= 850 && drawer.open) {
+function setScreen(station: boolean): void {
+  if (view.open === station) return;
+  if (station) {
+    drawerBeforeChamber = drawer.open;
     drawer.open = false;
-    drawer.layout();
-  }
-  view.open = !view.open;
-  document.querySelector<HTMLElement>('#chamber')!.hidden = !view.open;
+  } else drawer.open = drawerBeforeChamber && innerWidth > 850;
+  drawer.layout();
+  view.open = station;
+  view.pointer = false;
+  view.lastX = -1;
+  document.querySelector<HTMLElement>('#chamber')!.hidden = !station;
+  renderer.canvas.hidden = station;
+  renderer.camera.dragging = false;
+  pointerInside = false;
+  touchPending = false;
   layout();
-  view.fit();
+}
+function toggleChamber(): void {
+  setScreen(!view.open);
 }
 document.querySelector('#enter-chamber')!.addEventListener('click', toggleChamber);
 document.querySelector('#close-chamber')!.addEventListener('click', toggleChamber);
@@ -85,12 +98,11 @@ for (const [id, delta] of [
 document.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]')) return;
-  if (
-    e.code === 'Space' &&
-    !e.repeat &&
-    !(e.target instanceof HTMLInputElement) &&
-    !(e.target instanceof HTMLButtonElement)
-  ) {
+  if (view.open && e.code === 'KeyE' && !e.repeat) {
+    e.preventDefault();
+    sim.refinery.loadBatch(sim);
+  }
+  if (e.code === 'Space' && !e.repeat && !(e.target instanceof HTMLInputElement)) {
     e.preventDefault();
     audio.unlock();
     toggleChamber();
@@ -211,7 +223,7 @@ function frame(now: number): void {
   hudTime += dt;
   saveTime += dt;
   while (acc >= 1 / 60) {
-    if (pointerInside && !renderer.camera.dragging) {
+    if (!view.open && pointerInside && !renderer.camera.dragging) {
       const p = renderer.camera.screenToWorld(pointerX, pointerY);
       sim.cursor(p.x, p.y, 1 / 60);
     }
@@ -220,8 +232,10 @@ function frame(now: number): void {
   }
   renderer.camera.update(dt);
   sim.zoom = renderer.camera.zoom;
-  renderer.draw(sim);
-  view.draw();
+  if (view.open) {
+    renderer.buffer.flush(sim.grid);
+    view.draw();
+  } else renderer.draw(sim);
   if (hudTime > 0.1) {
     hudTime = 0;
     drawer.update();
@@ -236,6 +250,21 @@ function frame(now: number): void {
     cores.textContent = String(sim.cores);
     zoom.textContent = renderer.camera.zoom.toFixed(2) + '×';
     table.textContent = sim.refinery.count + ' / 6 GEODE';
+    el('station-stock').textContent = sim.hopper.count + ' / ' + sim.hopper.capacity;
+    el('station-dust').textContent = Math.floor(sim.dust).toLocaleString('vi');
+    el('station-cores').textContent = String(sim.cores);
+    el('bench-combo').textContent =
+      'COMBO ' +
+      sim.refinery.combo +
+      ' / 10' +
+      (sim.overload > 0 ? ' · +50% ' + Math.ceil(sim.overload) + 's' : '');
+    el('work-mode').textContent =
+      sim.refinery.autoRate > 0 ? 'CẤP LIỆU VÀ ĐẬP TỰ ĐỘNG' : 'THỦ CÔNG · CHƯA LẮP MÁY NGHIỀN';
+    el('bench-help').textContent =
+      sim.refinery.autoRate > 0
+        ? 'Máy đã tự vận hành. Bạn vẫn có thể dùng búa để xử lý nhanh và tạo combo.'
+        : 'Chạm khay thô bên trái hoặc nhấn E để lấy đá. Chạm đá hoặc giữ và vuốt búa để đập. Lõi tự vào khay.';
+
     toast.classList.toggle('visible', sim.time < toastUntil);
     clock.textContent = formatTime(sim.time);
     guide.hidden = sim.time > 45 || view.open;

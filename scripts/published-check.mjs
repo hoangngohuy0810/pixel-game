@@ -30,6 +30,19 @@ try {
   await page.click('#world', { position: { x: 800, y: 450 } });
   await page.keyboard.press('Space');
   assert(await page.locator('#chamber').isVisible());
+  assert(!(await page.locator('#world').isVisible()));
+  assert(!(await page.locator('#app>header').isVisible()));
+  const visibleButtons = await page.evaluate(() =>
+    [...document.querySelectorAll('button')]
+      .filter(
+        (b) =>
+          b.getBoundingClientRect().width &&
+          b.getBoundingClientRect().height &&
+          getComputedStyle(b).visibility !== 'hidden',
+      )
+      .map((b) => b.id),
+  );
+  assert.deepEqual(visibleButtons, ['close-chamber']);
   await page.click('#close-chamber');
   assert(!(await page.locator('#chamber').isVisible()));
   await page.click('#sound');

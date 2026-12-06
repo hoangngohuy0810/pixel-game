@@ -1,3 +1,4 @@
+import { BENCH_X, BENCH_Y } from '../station/RefineryChamber.ts';
 import { Simulation } from './Simulation.ts';
 import { generateMap } from '../world/MapGenerator.ts';
 import { UPGRADE } from './EconomyManager.ts';
@@ -12,7 +13,7 @@ export function snapshot(s: Simulation) {
     hopper: number[] = [];
   for (let i = 0; i < s.hopper.count; i++) hopper.push(s.hopper.items[(s.hopper.head + i) % 150]);
   return {
-    version: 1,
+    version: 2,
     seed: s.seed,
     time: s.time,
     dust: s.dust,
@@ -51,6 +52,7 @@ export function snapshot(s: Simulation) {
       x: Array.from(r.x),
       y: Array.from(r.y),
       vy: Array.from(r.vy),
+      drop: Array.from(r.drop),
       hitAt: Array.from(r.hitAt),
       coreTime: Array.from(r.coreTime),
       combo: r.combo,
@@ -80,7 +82,11 @@ export function restore(json: string): Simulation | null {
   try {
     if (json.length > 1000000) return null;
     const d = JSON.parse(json) as ReturnType<typeof snapshot>;
-    if (d.version !== 1 || typeof d.magnet !== 'boolean' || typeof d.relay !== 'boolean')
+    if (
+      (d.version !== 1 && d.version !== 2) ||
+      typeof d.magnet !== 'boolean' ||
+      typeof d.relay !== 'boolean'
+    )
       return null;
     const s = new Simulation();
     s.seed = number(d.seed, 0, 4294967295, true);
@@ -196,6 +202,15 @@ export function restore(json: string): Simulation | null {
     r.x.set(array(a.x, 6, 0, 480));
     r.y.set(array(a.y, 6, 0, 520));
     r.vy.set(array(a.vy, 6, 0, 1e9));
+    if (d.version === 1) {
+      for (let i = 0; i < 6; i++)
+        if (r.active[i]) {
+          r.drop[i] = r.active[i] === 1 ? Math.max(0, 1 - r.y[i] / 325) * 64 : 0;
+          r.x[i] = BENCH_X[i];
+          r.y[i] = BENCH_Y[i];
+          r.vy[i] = 0;
+        }
+    } else r.drop.set(array(a.drop, 6, 0, 1000));
     r.hitAt.set(array(a.hitAt, 6, -100, s.time));
     r.coreTime.set(array(a.coreTime, 6, 0, 1));
     r.combo = number(a.combo, 0, 100000, true);

@@ -13,13 +13,16 @@ Nguồn thiết kế: GDD PROJECT CORE PEEL do người dùng gửi ngày 2026-1
 7. Tối đa 5 máy: 1 ban đầu +3 mua +1 miễn phí tại 25%.
 8. Hiệu chỉnh sau khi test: cờ chỉ định hướng đào từ biên thông với vùng trống quanh trạm; không chọn mép ngoài hoặc hố rời rạc gần cờ. Khi đổi cờ, máy đang đi/đào đổi mục tiêu ngay; máy đang chở hàng tiếp tục bảo toàn hàng.
 
+9. Giai đoạn đầu người chơi tự lấy mẻ đá và đập vỏ; lõi tự đi vào khay. Không có cấp liệu hoặc đập miễn phí.
+10. Khoang là màn POV độc lập. Chỉ có chỉ số tồn kho/Bụi/Lõi, trạng thái bàn và nút về bản đồ; bỏ toàn bộ HUD/nút bản đồ khỏi màn này.
+
 ## Các lựa chọn triển khai trong phần GDD chưa ấn định
 
 - Vùng bán kính <5, ngoài ô an toàn 5×5, là đá. Tọa độ thế giới (0,0) ở mép ô (32,32), trạm nằm trong khoảng an toàn.
 - Tốc độ máy ban đầu 64 pixel thế giới/giây, đào 10 HP/giây. Phần trăm tăng chỉ số cộng theo cấp.
 - Nếu nhiều ô cùng gần cờ/trạm nhất, chọn ô gần máy nhất để tránh đường bay qua lại không cần thiết. Chỉ so sánh khoảng cách tới cờ trong tập biên nối với trạm. Không đi vòng qua khoảng không ngoài hành tinh để mở thêm biên xa.
 - Kho Thô tính theo số Geode; trọng lượng Heavy =3 chỉ áp dụng cho khoang máy theo GDD.
-- Khoang có 6 chỗ vật lý. Geode rơi bằng trọng lực 2200 đơn vị/giây², cấp liệu mỗi 0,14 giây khi có chỗ; lõi đi tới phễu trong 0,3 giây. Búa nền ban đầu 0,65 lần đập/giây.
+- Khoang có 6 chỗ theo hai hàng trên bàn POV. Rơi bằng độ cao riêng (650 đơn vị/giây²); lõi tự vào khay trong 0,3 giây. Giữ giá 20 Bụi của bảng cũ để mua cấp tự động đầu tiên (0,65 lần đập/giây), các cấp sau +25% so với tốc độ gốc. Trước khi mua, người chơi phải lấy và đập thủ công.
 - Nút cộng hưởng gây 25 sát thương lên tối đa 8 ô thường kề bên; không phá khoáng hiếm bằng AoE.
 - Công nghệ từ tính mở khả năng hút Zero-G của máy và vùng hút 28 đơn vị quanh con trỏ; con trỏ gây 6 HP/giây lên vỏ bụi. Chưa mở công nghệ vẫn có thể rê/click chính xác lên hạt.
 - Zero-G không bị hủy khi trôi ra xa; dừng trôi lên ở mép -310. Hạt được con trỏ gom bay về trạm và đợi nếu Kho Thô đầy.

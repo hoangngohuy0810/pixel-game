@@ -96,3 +96,8 @@ Các phase chỉ được đánh dấu hoàn tất sau khi kiểm tra: xem [PHAS
 ## Hiệu chỉnh sau khi chơi thử
 
 Theo yêu cầu sửa lỗi của người dùng: cờ chỉ hướng đào từ vùng trống nối với trạm ra phía cờ, không cho máy bắt đầu từ mép ngoài hoặc hố rời gần cờ. Cập nhật này thay cách hiểu biên ở mục 3.3; các tham số kinh tế giữ nguyên. Save đang có được giữ và các lệnh đào ngoài biên hợp lệ được chọn lại khi chạy bản sửa.
+
+## Hiệu chỉnh khoang theo phản hồi người chơi
+
+Khoang tinh luyện là một màn riêng nhìn từ mắt nhân vật, có bàn phối cảnh, tay/búa, dụng cụ và khoáng vật được vẽ chi tiết. Không dùng split screen hoặc HUD bản đồ. Chuyển qua nút Khoang/Space và về bằng nút Bản đồ/Space. Khoang chỉ hiện tồn kho, Bụi/Lõi và trạng thái làm việc.
+Giai đoạn đầu tự lấy mẻ từ khay thô và đập đá. Lõi tự vào khay. Cấp liệu và đập chỉ tự động sau khi mua nâng cấp; giữ giá gốc 20 Bụi. Các điểm này thay thế quy tắc búa nền miễn phí và split view của GDD gốc.

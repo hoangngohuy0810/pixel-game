@@ -39,3 +39,9 @@ Build tạo site tĩnh trong dist, asset tương đối. Lớp mô phỏng khôn
 ## Biên khai thác nối với trạm
 
 MiningFrontier flood-fill vùng trống bắt đầu tại ô trạm bằng các TypedArray và hàng đợi cố định. Chỉ ô đặc tiếp giáp vùng này được chọn để đào. Khoảng không ngoài hình tròn bị loại khỏi flood-fill, kể cả sau khi đường hầm chạm rìa. Kết quả được cache theo grid/revision và tự dựng lại khi tải save; không thay định dạng save. Dời cờ hủy lệnh đi/đào cũ để chọn hướng mới, giữ nguyên hạt đã nhận và hàng đang trả về.
+
+## Màn POV và tinh luyện thủ công
+
+StationArtwork tạo nền phòng theo kích thước màn và cache bằng OffscreenCanvas; GeodeArtwork cache các biến thể đá/ngấn nứt/lõi. BenchProjection ánh xạ tọa độ bàn sang phối cảnh, nghịch đảo tọa độ chuột/touch để thử va chạm. Renderer chỉ ghép các sprite, tay/búa và hiệu ứng động trên nền đã cache.
+Main chuyển giữa hai màn, ẩn hoàn toàn canvas/HUD/điều khiển bản đồ khi vào trạm. Mô phỏng máy vẫn chạy; con trỏ không gây tương tác lên bản đồ đang ẩn. Trong POV, giao diện chỉ có chỉ số và nút về bản đồ; lấy đá là tương tác trực tiếp với khay hoặc phím E.
+RefineryChamber có loadBatch, strike và độ cao drop theo slot. autoRate=0 ở cấp 0; mua nâng cấp 5 mới bật cấp liệu và búa. Save version 2 giữ cùng khóa lưu, đọc cả version 1 và 2, chuyển vị trí đá cũ sang hai hàng bàn và giữ nguyên khoáng vật/HP/currency. Các đá chưa đập của save cũ không tự bị tinh luyện nếu chưa mua nâng cấp.

@@ -71,47 +71,46 @@ if (phase >= 3) {
 }
 if (phase >= 4) {
   await page.keyboard.press('Space');
-  await page.waitForTimeout(150);
-  if (!(await page.locator('#chamber').isVisible())) throw new Error('Space did not open refinery');
-  await page.evaluate(() => {
-    const { sim } = window.__core;
-    const r = sim.refinery;
-    r.autoRate = 0;
-    for (let i = 0; i < 6; i++) {
-      r.active[i] = 1;
-      r.type[i] = 1;
-      r.hp[i] = 2;
-      r.x[i] = 55 + i * 72;
-      r.y[i] = 325;
-      r.vy[i] = 0;
-      r.hitAt[i] = -100;
-    }
-  });
-  const rect = await page.locator('#refinery').boundingBox();
-  for (let n = 0; n < 4; n++) {
+  await page.waitForTimeout(100);
+  if (!(await page.locator('#chamber').isVisible()) || (await page.locator('#world').isVisible()))
+    throw new Error('POV is not a separate screen');
+  if (
+    (await page.locator('#sound').isVisible()) ||
+    (await page.locator('#toggle-upgrades').isVisible())
+  )
+    throw new Error('Map controls leaked into POV');
+  for (let round = 0; round < 2; round++) {
     await page.evaluate(() => {
-      window.__core.sim.time += 0.3;
+      const r = window.__core.sim.refinery;
+      r.autoRate = 0;
+      const xs = [110, 240, 370, 100, 240, 380],
+        ys = [285, 290, 282, 385, 393, 382];
+      for (let i = 0; i < 6; i++) {
+        r.active[i] = 1;
+        r.type[i] = 1;
+        r.hp[i] = 2;
+        r.x[i] = xs[i];
+        r.y[i] = ys[i];
+        r.drop[i] = 0;
+        r.hitAt[i] = -100;
+      }
     });
-    await page.mouse.move(
-      rect.x + rect.width * (n % 2 ? 0.98 : 0.02),
-      rect.y + (rect.height * 325) / 520,
-    );
-    await page.mouse.move(
-      rect.x + rect.width * (n % 2 ? 0.02 : 0.98),
-      rect.y + (rect.height * 325) / 520,
-      { steps: 12 },
-    );
-    if (n === 1)
-      await page.evaluate(() => {
-        const r = window.__core.sim.refinery;
-        for (let i = 0; i < 6; i++) {
-          r.active[i] = 1;
-          r.hp[i] = 1;
-          r.hitAt[i] = -100;
-        }
-      });
+    for (let i = 0; i < 6; i++) {
+      const point = await page.evaluate((i) => {
+        const v = window.__core.view,
+          p = v.pointFor(i),
+          b = v.canvas.getBoundingClientRect();
+        return { x: b.x + (p.x / v.width) * b.width, y: b.y + (p.y / v.height) * b.height };
+      }, i);
+      for (let hit = 0; hit < 2; hit++) {
+        await page.evaluate(() => {
+          window.__core.sim.time += 0.25;
+        });
+        await page.mouse.click(point.x, point.y);
+      }
+    }
+    await page.waitForTimeout(350);
   }
-  await page.waitForTimeout(700);
   const result = await page.evaluate(() => ({
     combo: window.__core.sim.refinery.combo,
     overload: window.__core.sim.overload,
@@ -119,13 +118,16 @@ if (phase >= 4) {
     audio: window.__core.audio.ctx?.state,
   }));
   if (result.combo < 10 || result.overload <= 0 || result.dust <= 0 || result.audio !== 'running')
-    throw new Error('Refinery swipe/audio/buff failed ' + JSON.stringify(result));
+    throw new Error('POV strikes/audio/buff failed ' + JSON.stringify(result));
   await page.screenshot({ path: 'artifacts/refinery.png' });
+  await page.click('#close-chamber');
+  if ((await page.locator('#chamber').isVisible()) || !(await page.locator('#world').isVisible()))
+    throw new Error('Map return failed');
   await page.click('#sound');
   if (await page.evaluate(() => window.__core.audio.enabled)) throw new Error('Mute failed');
-  await page.click('#close-chamber');
-  if (await page.locator('#chamber').isVisible()) throw new Error('Refinery close failed');
-  console.log('Phase 4 browser: Space, pointer swipes, combo, payout, AudioContext, mute passed');
+  console.log(
+    'Phase 4 browser: separate POV, no map controls, manual hammer, combo, payout, AudioContext passed',
+  );
 }
 if (phase >= 5) {
   await page.evaluate(() => {

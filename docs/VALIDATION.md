@@ -3,19 +3,19 @@
 ## Build và logic
 
 - TypeScript strict, noUnusedLocals/noUnusedParameters; `npm run build` thành công.
-- 22 kiểm tra có ý nghĩa: lưới, vùng an toàn, dirty tile, cờ và chọn ô, tốc độ/đầy kho, pool, camera, Macro, Geode/tiền/combo, nâng cấp/cột mốc, khoáng hiếm, save và toàn vòng.
+- 26 kiểm tra có ý nghĩa: lưới, vùng an toàn, dirty tile, cờ và chọn ô, tốc độ/đầy kho, pool, camera, Macro, Geode/tiền/combo, nâng cấp/cột mốc, khoáng hiếm, save và toàn vòng.
 - Save roundtrip cho cùng diễn tiến sau tải; dữ liệu hỏng bị từ chối.
 - Không có game engine hoặc framework UI trong runtime bundle.
 
 ## Toàn vòng chơi và cân bằng
 
-Phương pháp: bước mô phỏng 1/60 giây, 0 tiền ban đầu; vuốt ngang toàn bàn mỗi 0,3 giây; mua theo danh sách trong scripts/playthrough.ts bằng tiền thực tế; mở hai công nghệ khi đủ Lõi. Lưu/tải mỗi 41 giây. Không tăng tốc logic hoặc cấp tài nguyên để rút thời lượng mô phỏng.
+Phương pháp: bước mô phỏng 1/60 giây, 0 tiền ban đầu; tự lấy mẻ và vuốt từng hàng bàn mỗi 0,3 giây; mua theo danh sách trong scripts/playthrough.ts bằng tiền thực tế; mở hai công nghệ khi đủ Lõi. Lưu/tải mỗi 41 giây. Không tăng tốc logic hoặc cấp tài nguyên để rút thời lượng mô phỏng.
 
 | Seed  |       Dọn bề mặt | Tinh luyện hết | Tài nguyên tinh luyện | Lần lưu/tải |
 | ----- | ---------------: | -------------: | --------------------: | ----------: |
-| 68142 | 882,42 s (14:42) |       898,43 s |           3203 / 3203 |          21 |
-| 9123  | 884,43 s (14:44) |       899,70 s |           3203 / 3203 |          21 |
-| 2026  | 884,10 s (14:44) |       902,10 s |           3203 / 3203 |          22 |
+| 68142 | 846,72 s (14:06) |       858,30 s |           3203 / 3203 |          20 |
+| 9123  | 847,67 s (14:07) |       860,93 s |           3203 / 3203 |          20 |
+| 2026  | 842,30 s (14:02) |       856,20 s |           3203 / 3203 |          20 |
 
 Bất biến tài nguyên được kiểm tra mỗi giây mô phỏng. Mọi cột mốc và hai công nghệ đều được đạt; không kẹt Heavy Core, Zero-G hoặc tài nguyên Macro. Kịch bản không cố tối ưu chiến thuật. Người thật có thể chơi nhanh/chậm hơn; chưa có đo usability hoặc cân bằng bằng người chơi.
 
@@ -50,3 +50,9 @@ Workflow Pages tự kích hoạt khi push vào main, kiểm tra/build trước k
 ## Hồi quy cờ mục tiêu
 
 Bổ sung 6 kiểm tra: cờ ở bốn hướng đều khởi đào từ gần trạm; hố rời không được chọn; biên cache tiến sau khi phá ô; đường hầm ra rìa không thông với chân không bên ngoài; đổi cờ đổi lệnh đang đào; save cũ giữ HP/tiến trình và tự chọn lại lệnh mép ngoài. Browser còn kiểm tra tọa độ mục tiêu gần trạm sau một click đặt cờ thực. Mô phỏng ba seed vẫn đạt 100% trong khoảng 14:42–14:45, bảo toàn 3203/3203 khoáng vật.
+
+## Nghiệm thu màn POV độc lập
+
+26 tests logic đạt, gồm không cấp/đập tự động trước nâng cấp, nạp mẻ thủ công, không đánh trúng đá đang rơi, chặn đếm hai lần một nhát, trả đúng tiền sau tách lõi, mở tự động sau mua và save version 1/2.
+Browser desktop 1440×900 và mobile 390×844: nút duy nhất nhìn thấy trong trạm là close-chamber (Bản đồ). Header/footer/zoom/pan/drawer của bản đồ đều ẩn. Chuột và touch trực tiếp lấy đá từ khay, đập 3 lần một viên đá, tự nhận 2 Bụi, reload vẫn giữ tiến trình. Mua nâng cấp mở cả cấp liệu và búa chạy nền. Không tràn ngang hoặc runtime error.
+Đã xem ảnh và sửa vị trí cửa sổ để không bị HUD che trên điện thoại. Ảnh/báo cáo: artifacts/pov-desktop-manual.png, pov-mobile-manual.png, pov-*-impact.png, pov-automation.png, pov-browser.json. Toàn vòng mới vẫn bảo toàn đủ 3203 khoáng và đạt 100% trong 14:02–14:08 theo bot kiểm thử; chưa có số đo thời gian chơi người thật cho thiết kế mới.

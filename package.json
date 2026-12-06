@@ -8,9 +8,10 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "test:browser": "node scripts/browser-check.mjs 5 && node scripts/final-browser-check.mjs",
+    "test:browser": "node scripts/browser-check.mjs 5 && node scripts/final-browser-check.mjs && node scripts/pov-browser-check.mjs",
     "balance": "node --experimental-strip-types scripts/balance.ts",
-    "format": "prettier --write src scripts tests docs README.md index.html vite.config.ts"
+    "format": "prettier --write src scripts tests docs README.md index.html vite.config.ts",
+    "test:pov": "node scripts/pov-browser-check.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",

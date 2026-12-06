@@ -38,7 +38,10 @@ export class Synth {
     };
   }
   play(name: string, value: number): void {
-    if (name === 'mine') {
+    if (name === 'load') {
+      this.tone(145, 0.12, 'triangle', 0.04, 0.6);
+      this.tone(260, 0.08, 'triangle', 0.02, 0.7);
+    } else if (name === 'mine') {
       const t = this.ctx?.currentTime ?? 0;
       if (t - this.lastMine < 0.05) return;
       this.lastMine = t;
