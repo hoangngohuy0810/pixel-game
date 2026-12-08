@@ -8,9 +8,11 @@ import { Synth } from './audio/Synth.ts';
 import { UpgradeDrawer } from './ui/UpgradeDrawer.ts';
 import { TechLabModal } from './ui/TechLabModal.ts';
 import { CompletionModal, formatTime } from './ui/CompletionModal.ts';
-const sim = loadGame() ?? new Simulation();
+const loaded = loadGame();
+const sim = loaded ?? new Simulation();
 const renderer = new MainCanvasRenderer(document.querySelector<HTMLCanvasElement>('#world')!),
   audio = new Synth();
+if (loaded) renderer.camera.zoom = renderer.camera.targetZoom = sim.zoom;
 document.querySelector('#app')!.innerHTML = `
 <header><div class="brand"><strong>CRUST <i>&</i> CORE</strong><small>ORBITAL EXTRACTION PROGRAM</small></div><div class="planet-info"><span>DUST ASTEROID</span><small>SECTOR 01 / 64 × 64</small></div><div class="progress-area"><label>ĐÃ KHAI THÁC <output id="progress">0.0%</output></label><div class="progress-track"><div id="progress-fill"></div></div></div><div class="currency"><small>BỤI NĂNG LƯỢNG</small><b id="dust">0</b></div><div class="currency"><small>LÕI TINH KHIẾT</small><b id="cores">0</b></div><button id="sound" aria-label="Bật tắt âm thanh">ÂM BẬT</button></header>
 <div class="sector-tag"><span class="live-dot"></span> LIVE FEED <span> / </span> TIỂU HÀNH TINH BỤI <span> / </span> <time id="clock">00:00</time></div>
@@ -26,8 +28,11 @@ const view = new RefineryView(
   sim,
   renderer.buffer.canvas,
 );
+let restarting = false;
 const lab = new TechLabModal(sim),
-  completion = new CompletionModal(sim);
+  completion = new CompletionModal(sim, () => {
+    restarting = true;
+  });
 if (import.meta.env.DEV)
   Object.assign(window, {
     __core: { sim, renderer, view, audio, drawer, lab, completion, save: () => saveGame(sim) },
@@ -180,6 +185,7 @@ addEventListener('resize', () => {
   layout();
 });
 function persist(): void {
+  if (restarting) return;
   document.querySelector('#save-state')!.textContent = saveGame(sim)
     ? 'ĐÃ LƯU TRÊN MÁY'
     : 'KHÔNG THỂ LƯU';
@@ -246,12 +252,12 @@ function frame(now: number): void {
     raw.textContent = sim.hopper.count + ' / ' + sim.hopper.capacity;
     rawFill.style.width = (sim.hopper.count / sim.hopper.capacity) * 100 + '%';
     rawFill.parentElement!.classList.toggle('full', sim.hopper.count / sim.hopper.capacity >= 0.9);
-    dust.textContent = Math.floor(sim.dust).toLocaleString('vi');
+    dust.textContent = Math.floor(sim.dust + 1e-8).toLocaleString('vi');
     cores.textContent = String(sim.cores);
     zoom.textContent = renderer.camera.zoom.toFixed(2) + '×';
     table.textContent = sim.refinery.count + ' / 6 GEODE';
     el('station-stock').textContent = sim.hopper.count + ' / ' + sim.hopper.capacity;
-    el('station-dust').textContent = Math.floor(sim.dust).toLocaleString('vi');
+    el('station-dust').textContent = Math.floor(sim.dust + 1e-8).toLocaleString('vi');
     el('station-cores').textContent = String(sim.cores);
     el('bench-combo').textContent =
       'COMBO ' +

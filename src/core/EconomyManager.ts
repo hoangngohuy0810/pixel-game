@@ -78,7 +78,7 @@ export class EconomyManager {
       return false;
     const cost = this.cost(id);
     if (sim.dust + 1e-8 < cost) return false;
-    sim.dust -= cost;
+    sim.dust = Math.max(0, sim.dust - cost);
     this.levels[id]++;
     this.apply(sim);
     sim.onEvent('upgrade', id);

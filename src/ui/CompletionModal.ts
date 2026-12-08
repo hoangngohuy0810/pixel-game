@@ -15,7 +15,7 @@ export class CompletionModal {
   readonly sim: Simulation;
   readonly dialog: HTMLDialogElement;
   shown = false;
-  constructor(sim: Simulation) {
+  constructor(sim: Simulation, onRestart?: () => void) {
     this.sim = sim;
     document
       .querySelector('#app')!
@@ -32,6 +32,7 @@ export class CompletionModal {
         (e.target as HTMLElement).closest('.restart') &&
         confirm('Bắt đầu lại? Tiến trình hiện tại sẽ được xóa.')
       ) {
+        onRestart?.();
         localStorage.removeItem(SAVE_KEY);
         location.reload();
       }
