@@ -1,38 +1,43 @@
 import './style.css';
 import './station/station-screen.css';
+import './ui/dashboard.css';
 import { Simulation } from './core/Simulation.ts';
+import { cellAt } from './world/PlanetGrid.ts';
+import type { Harvester } from './entities/Harvester.ts';
 import { loadGame, saveGame } from './core/SaveManager.ts';
 import { MainCanvasRenderer } from './render/MainCanvasRenderer.ts';
 import { RefineryView } from './station/RefineryView.ts';
 import { Synth } from './audio/Synth.ts';
 import { UpgradeDrawer } from './ui/UpgradeDrawer.ts';
+import { FleetPanel } from './ui/FleetPanel.ts';
 import { TechLabModal } from './ui/TechLabModal.ts';
 import { CompletionModal, formatTime } from './ui/CompletionModal.ts';
 const loaded = loadGame();
-const sim = loaded ?? new Simulation();
+const sim = loaded ?? new Simulation(crypto.getRandomValues(new Uint32Array(1))[0]);
 const renderer = new MainCanvasRenderer(document.querySelector<HTMLCanvasElement>('#world')!),
   audio = new Synth();
-if (loaded) renderer.camera.zoom = renderer.camera.targetZoom = sim.zoom;
 document.querySelector('#app')!.innerHTML = `
-<header><div class="brand"><strong>CRUST <i>&</i> CORE</strong><small>ORBITAL EXTRACTION PROGRAM</small></div><div class="planet-info"><span>DUST ASTEROID</span><small>SECTOR 01 / 64 × 64</small></div><div class="progress-area"><label>ĐÃ KHAI THÁC <output id="progress">0.0%</output></label><div class="progress-track"><div id="progress-fill"></div></div></div><div class="currency"><small>BỤI NĂNG LƯỢNG</small><b id="dust">0</b></div><div class="currency"><small>LÕI TINH KHIẾT</small><b id="cores">0</b></div><button id="sound" aria-label="Bật tắt âm thanh">ÂM BẬT</button></header>
-<div class="sector-tag"><span class="live-dot"></span> LIVE FEED <span> / </span> TIỂU HÀNH TINH BỤI <span> / </span> <time id="clock">00:00</time></div>
-<div id="guide" class="guide"><b>01 / ĐIỀU PHỐI</b><span>Đặt cờ trên bề mặt để dẫn đội máy.<br>Bấm trạm hoặc Space để tách vỏ Geode.</span></div>
+<header><div class="brand"><strong>CRUST <i>&</i> CORE</strong><small>ORBITAL EXTRACTION PROGRAM</small></div><div class="planet-info"><span>LỤC ĐỊA KHOÁNG</span><small>SECTOR 01 / 64 × 64</small></div><div class="progress-area"><label>ĐÃ KHAI THÁC <output id="progress">0.0%</output></label><div class="progress-track"><div id="progress-fill"></div></div></div><div class="currency"><small>BỤI NĂNG LƯỢNG</small><b id="dust">0</b></div><div class="currency"><small>LÕI TINH KHIẾT</small><b id="cores">0</b></div><button id="sound" aria-label="Bật tắt âm thanh">ÂM BẬT</button></header>
+<div class="sector-tag"><span class="live-dot"></span> RADAR <span> / </span> LỤC ĐỊA CHƯA KHẢO SÁT <span> / </span> <time id="clock">00:00</time></div>
+<div id="guide" class="guide"><b>ĐIỀU KHIỂN</b><span>Chuột phải: cờ · Chuột trái: kéo</span></div>
 <section id="chamber" class="chamber" aria-label="Khoang trạm góc nhìn thứ nhất" hidden><div class="chamber-surface"><canvas id="refinery" width="1280" height="960" aria-label="Chạm khay thô bên trái hoặc nhấn E để lấy đá; chạm đá hoặc giữ và vuốt búa để đập"></canvas></div><div class="station-hud"><div class="station-title"><small>TRẠM 01 / GÓC NHÌN THỨ NHẤT</small><h2>Bàn tách khoáng</h2></div><div class="station-counter"><small>KHO THÔ</small><b id="station-stock">0 / 5</b></div><div class="station-counter"><small>BỤI NĂNG LƯỢNG</small><b id="station-dust">0</b></div><div class="station-counter"><small>LÕI TINH KHIẾT</small><b id="station-cores">0</b></div><button id="close-chamber">← BẢN ĐỒ</button></div><div class="station-bottom"><p id="bench-help">Chạm khay thô bên trái để lấy đá. Chạm đá hoặc giữ và vuốt búa để đập vỏ.</p><div class="bench-readouts"><span id="bench-combo">COMBO 0 / 10</span><div class="chamber-status"><span id="work-mode">THAO TÁC THỦ CÔNG</span><span id="on-table">0 / 6 GEODE</span></div></div></div></section>
-<div class="mineral-legend"><span class="dust-dot">BỤI</span><span class="stone-dot">ĐÁ</span><span class="heavy-dot">HEAVY CORE</span><span class="zero-dot">ZERO-G</span><span class="node-dot">CỘNG HƯỞNG</span></div>
+<div class="mineral-legend"><span class="radar-station">TRẠM</span><span class="radar-machine">MÁY</span><span class="dust-dot">BỤI</span><span class="stone-dot">ĐÁ</span><span class="heavy-dot">HEAVY CORE</span><span class="zero-dot">ZERO-G</span><span class="node-dot">CỘNG HƯỞNG</span></div>
 <div id="toast" role="status"></div>
-<footer><button id="enter-chamber" class="primary">KHOANG TINH LUYỆN <kbd>SPACE</kbd></button><div class="hopper"><label>KHO THÔ <b id="raw">0 / 5</b></label><div class="hopper-track"><div id="raw-fill"></div></div></div><span id="fleet">1 MÁY</span><div class="controls">CLICK: CỜ · CUỘN: ZOOM · GIỮ CHUỘT PHẢI/GIỮA: PAN</div><button id="recenter" title="Đưa camera về trạm">⌖</button><button id="zoom-out" class="touch-zoom" aria-label="Thu nhỏ">−</button><button id="zoom-in" class="touch-zoom" aria-label="Phóng to">+</button><span id="zoom">1.20×</span><output id="fps">60 FPS</output></footer>
+<footer><button id="enter-chamber" class="primary">Khoang tinh luyện <kbd>SPACE</kbd></button><div class="hopper"><label>KHO THÔ <b id="raw">0 / 5</b></label><div class="hopper-track"><div id="raw-fill"></div></div></div><button id="fleet">Đội máy · 1</button><div class="controls">Chuột phải đặt cờ · Cuộn để zoom<br>Giữ chuột trái để kéo bản đồ</div><button id="recenter" title="Đưa camera về trạm" aria-label="Đưa camera về trạm">⌖</button><button id="zoom-out" class="touch-zoom" aria-label="Thu nhỏ">−</button><button id="zoom-in" class="touch-zoom" aria-label="Phóng to">+</button><span id="zoom">1.20×</span><output id="fps">60 FPS</output></footer>
 <div class="save-status"><span id="save-state">TỰ ĐỘNG LƯU</span> <button class="restart">CHƠI LẠI</button></div>`;
 const drawer = new UpgradeDrawer(sim);
+const fleet = new FleetPanel(sim);
 const view = new RefineryView(
   document.querySelector<HTMLCanvasElement>('#refinery')!,
   sim,
   renderer.buffer.canvas,
 );
-let restarting = false;
 const lab = new TechLabModal(sim),
-  completion = new CompletionModal(sim, () => {
-    restarting = true;
-  });
+  completion = new CompletionModal(sim);
+let restarting = false;
+completion.onRestart = () => {
+  restarting = true;
+};
 if (import.meta.env.DEV)
   Object.assign(window, {
     __core: { sim, renderer, view, audio, drawer, lab, completion, save: () => saveGame(sim) },
@@ -55,13 +60,58 @@ sim.onEvent = (name, value) => {
 };
 let drawerBeforeChamber = drawer.open;
 function layout(): void {
-  renderer.camera.width = drawer.open && innerWidth > 850 ? innerWidth - 350 : innerWidth;
   document.body.classList.toggle('chamber-open', view.open);
   document.body.classList.toggle('station-screen', view.open);
   view.fit();
+  // Map panels must be visible before measuring the camera viewport.
+  if (view.open) return;
+  const camera = renderer.camera;
+  const left = fleet.open && innerWidth > 1100 ? fleet.root.getBoundingClientRect().right + 20 : 24;
+  const right =
+    drawer.open && innerWidth > 850
+      ? drawer.root.getBoundingClientRect().left - 20
+      : innerWidth - 24;
+  camera.left = innerWidth <= 700 ? 14 : left;
+  camera.top = innerWidth <= 700 ? 212 : innerHeight <= 650 ? 126 : 184;
+  camera.width = Math.max(160, right - camera.left);
+  camera.height = Math.max(
+    120,
+    innerHeight - (innerWidth <= 700 ? 226 : innerHeight < 760 ? 128 : 228) - camera.top,
+  );
+  camera.constrain();
+  document.querySelector('#guide span')!.textContent = matchMedia('(pointer: coarse)').matches
+    ? 'Chạm đặt cờ · Giữ và kéo map'
+    : 'Chuột phải: cờ · Chuột trái: kéo';
 }
-drawer.onLayout = layout;
+drawer.onLayout = () => {
+  if (drawer.open && innerWidth <= 1100) fleet.setOpen(false);
+  layout();
+  renderer.fitMap(sim.grid);
+};
+fleet.onLayout = layout;
+fleet.onOpen = () => {
+  if (innerWidth <= 1100) {
+    drawer.open = false;
+    drawer.layout();
+    layout();
+  }
+};
+fleet.onRefine = () => setScreen(true);
+function locateMachine(machine: Harvester): void {
+  if (innerWidth <= 1100) fleet.setOpen(false);
+  renderer.camera.reset();
+  renderer.camera.x = machine.x;
+  renderer.camera.y = machine.y;
+  renderer.camera.zoom = renderer.camera.targetZoom = 1;
+  renderer.camera.constrain();
+}
+fleet.onLocate = locateMachine;
 layout();
+renderer.fitMap(sim.grid);
+if (loaded) {
+  renderer.camera.zoom = renderer.camera.targetZoom = sim.zoom;
+  renderer.camera.constrain();
+}
 function setScreen(station: boolean): void {
   if (view.open === station) return;
   if (station) {
@@ -76,7 +126,7 @@ function setScreen(station: boolean): void {
   renderer.canvas.hidden = station;
   renderer.camera.dragging = false;
   pointerInside = false;
-  touchPending = false;
+  cancelMapGesture();
   layout();
 }
 function toggleChamber(): void {
@@ -88,8 +138,8 @@ document.querySelector('#sound')!.addEventListener('click', (e) => {
   (e.currentTarget as HTMLElement).textContent = audio.toggle() ? 'ÂM BẬT' : 'ÂM TẮT';
 });
 document.querySelector('#recenter')!.addEventListener('click', () => {
-  renderer.camera.reset();
-  if (innerWidth < 700) renderer.camera.zoom = renderer.camera.targetZoom = 0.8;
+  layout();
+  renderer.fitMap(sim.grid);
 });
 for (const [id, delta] of [
   ['zoom-in', -200],
@@ -98,7 +148,7 @@ for (const [id, delta] of [
   document
     .getElementById(id)!
     .addEventListener('click', () =>
-      renderer.camera.zoomAt(renderer.camera.width / 2, renderer.camera.height / 2, delta),
+      renderer.camera.zoomAt(renderer.camera.centerX, renderer.camera.centerY, delta),
     );
 document.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 addEventListener('keydown', (e) => {
@@ -107,56 +157,91 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
     sim.refinery.loadBatch(sim);
   }
-  if (e.code === 'Space' && !e.repeat && !(e.target instanceof HTMLInputElement)) {
+  const interactive =
+    e.target instanceof HTMLElement &&
+    e.target.closest('button, input, textarea, select, a, summary, [contenteditable="true"]');
+  if (e.code === 'Space' && !e.repeat && !interactive) {
     e.preventDefault();
     audio.unlock();
     toggleChamber();
   }
   if (e.code === 'Escape' && view.open) toggleChamber();
 });
-let touchPending = false;
+let panPending = false,
+  panPointer = -1;
+let pressX = 0,
+  pressY = 0;
 let dragX = 0,
   dragY = 0,
   pointerX = 0,
   pointerY = 0,
   pointerInside = false;
+function cancelMapGesture(): void {
+  panPending = false;
+  panPointer = -1;
+  renderer.camera.dragging = false;
+  renderer.canvas.classList.remove('panning');
+}
+function placeFlag(x: number, y: number): void {
+  const p = renderer.camera.screenToWorld(x, y),
+    i = cellAt(p.x, p.y);
+  if (i >= 0 && sim.grid.original[i]) sim.beacon.set(p.x, p.y);
+}
+function tapMap(x: number, y: number, touch: boolean): void {
+  if (renderer.radar.hitStation(x, y)) {
+    toggleChamber();
+    return;
+  }
+  const contact = renderer.radar.hitHarvester(x, y);
+  if (contact) {
+    locateMachine(contact);
+    return;
+  }
+  const p = renderer.camera.screenToWorld(x, y);
+  sim.cursor(p.x, p.y, 0);
+  if (touch) placeFlag(x, y);
+}
 renderer.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 renderer.canvas.addEventListener(
   'wheel',
   (e) => {
+    if (!renderer.camera.containsScreenPoint(e.clientX, e.clientY)) return;
     e.preventDefault();
     renderer.camera.zoomAt(e.clientX, e.clientY, e.deltaY);
   },
   { passive: false },
 );
 renderer.canvas.addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'touch') {
-    touchPending = true;
-    dragX = e.clientX;
-    dragY = e.clientY;
-    renderer.canvas.setPointerCapture(e.pointerId);
+  if (!renderer.camera.containsScreenPoint(e.clientX, e.clientY)) return;
+  if (e.pointerType !== 'touch' && e.button === 2) {
+    e.preventDefault();
+    placeFlag(e.clientX, e.clientY);
     return;
   }
-  if (e.button === 1 || e.button === 2) {
-    e.preventDefault();
-    renderer.camera.dragging = true;
-    dragX = e.clientX;
-    dragY = e.clientY;
-    renderer.canvas.setPointerCapture(e.pointerId);
-  } else if (e.button === 0) {
-    const p = renderer.camera.screenToWorld(e.clientX, e.clientY);
-    sim.cursor(p.x, p.y, 0);
-    if (Math.abs(p.x) < 20 && Math.abs(p.y) < 20) toggleChamber();
-    else if (Math.hypot(p.x, p.y) <= 256) sim.beacon.set(p.x, p.y);
-  }
+  if (e.button !== 0 || panPending) return;
+  e.preventDefault();
+  panPending = true;
+  panPointer = e.pointerId;
+  dragX = pressX = e.clientX;
+  dragY = pressY = e.clientY;
+  renderer.camera.vx = renderer.camera.vy = 0;
+  renderer.camera.zooming = false;
+  renderer.camera.targetZoom = renderer.camera.zoom;
+  renderer.canvas.setPointerCapture(e.pointerId);
 });
 renderer.canvas.addEventListener('pointermove', (e) => {
   pointerX = e.clientX;
   pointerY = e.clientY;
-  pointerInside = true;
-  if (touchPending && Math.hypot(e.clientX - dragX, e.clientY - dragY) > 8)
+  pointerInside = renderer.camera.containsScreenPoint(e.clientX, e.clientY);
+  if (
+    panPending &&
+    e.pointerId === panPointer &&
+    Math.hypot(e.clientX - pressX, e.clientY - pressY) > 6
+  ) {
     renderer.camera.dragging = true;
-  if (renderer.camera.dragging) {
+    renderer.canvas.classList.add('panning');
+  }
+  if (renderer.camera.dragging && e.pointerId === panPointer) {
     renderer.camera.pan(e.clientX - dragX, e.clientY - dragY);
     dragX = e.clientX;
     dragY = e.clientY;
@@ -166,23 +251,24 @@ renderer.canvas.addEventListener('pointerleave', () => {
   pointerInside = false;
 });
 renderer.canvas.addEventListener('pointerup', (e) => {
-  if (touchPending && !renderer.camera.dragging) {
-    const p = renderer.camera.screenToWorld(e.clientX, e.clientY);
-    sim.cursor(p.x, p.y, 0);
-    if (Math.abs(p.x) < 20 && Math.abs(p.y) < 20) toggleChamber();
-    else if (Math.hypot(p.x, p.y) <= 256) sim.beacon.set(p.x, p.y);
-  }
-  touchPending = false;
-  renderer.camera.dragging = false;
+  if (!panPending || e.pointerId !== panPointer || e.button !== 0) return;
+  const tapped =
+    !renderer.camera.dragging && renderer.camera.containsScreenPoint(e.clientX, e.clientY);
+  cancelMapGesture();
+  if (tapped) tapMap(e.clientX, e.clientY, e.pointerType === 'touch');
 });
 renderer.canvas.addEventListener('pointercancel', () => {
-  touchPending = false;
-  renderer.camera.dragging = false;
+  cancelMapGesture();
   pointerInside = false;
+});
+renderer.canvas.addEventListener('lostpointercapture', (e) => {
+  if (e.pointerId === panPointer) cancelMapGesture();
 });
 addEventListener('resize', () => {
   renderer.resize();
+  if (innerWidth <= 1100 && fleet.open && drawer.open) fleet.setOpen(false);
   layout();
+  renderer.fitMap(sim.grid);
 });
 function persist(): void {
   if (restarting) return;
@@ -229,7 +315,7 @@ function frame(now: number): void {
   hudTime += dt;
   saveTime += dt;
   while (acc >= 1 / 60) {
-    if (!view.open && pointerInside && !renderer.camera.dragging) {
+    if (!view.open && pointerInside && !panPending && !renderer.camera.dragging) {
       const p = renderer.camera.screenToWorld(pointerX, pointerY);
       sim.cursor(p.x, p.y, 1 / 60);
     }
@@ -239,12 +325,13 @@ function frame(now: number): void {
   renderer.camera.update(dt);
   sim.zoom = renderer.camera.zoom;
   if (view.open) {
-    renderer.buffer.flush(sim.grid);
+    renderer.flushTerrain(sim);
     view.draw();
   } else renderer.draw(sim);
   if (hudTime > 0.1) {
     hudTime = 0;
     drawer.update();
+    fleet.update();
     if (lab.dialog.open) lab.update();
     completion.update();
     progress.textContent = (sim.grid.progress * 100).toFixed(1) + '%';

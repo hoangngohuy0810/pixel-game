@@ -1,5 +1,5 @@
 import type { Simulation } from '../core/Simulation.ts';
-import { UPGRADE } from '../core/EconomyManager.ts';
+import { UPGRADE, upgradeById, collectionSeconds, formatSeconds } from '../core/EconomyManager.ts';
 export class UpgradeDrawer {
   readonly sim: Simulation;
   readonly root: HTMLElement;
@@ -60,13 +60,21 @@ export class UpgradeDrawer {
       e = s.economy;
     for (const b of this.buttons) {
       const id = Number(b.dataset.upgrade),
-        u = UPGRADE[id],
+        u = upgradeById(id)!,
         max = e.levels[id] >= u.max;
       b.disabled = max || s.dust + 1e-8 < e.cost(id);
       b.classList.toggle('maxed', max);
       const level = b.querySelector('.upgrade-level')!,
         label = 'CẤP ' + e.levels[id] + ' / ' + u.max;
       if (level.textContent !== label) level.textContent = label;
+      if (id === 1) {
+        const seconds = (type: number, next = false) =>
+          formatSeconds(collectionSeconds(type, e.levels[1] + Number(next && !max)));
+        b.querySelector('.upgrade-copy>small')!.textContent = max
+          ? `Bụi ${seconds(1)} · Đá ${seconds(2)}`
+          : `Bụi ${seconds(1)} → ${seconds(1, true)} · Đá ${seconds(2)} → ${seconds(2, true)}`;
+        b.title = `Thời gian cơ bản để đào trọn một ô, chưa tính combo, bay và thu gom. Heavy Core ${seconds(3)}; Zero-G ${seconds(4)}; Cộng hưởng ${seconds(5)}.`;
+      }
       if (id === 5) {
         b.querySelector('.upgrade-copy b')!.textContent =
           e.levels[5] === 0 ? 'Lắp bộ tinh luyện tự động' : 'Tốc độ bộ tinh luyện';
@@ -83,6 +91,5 @@ export class UpgradeDrawer {
       section.classList.toggle('bottleneck', section.dataset.branch === e.bottleneck(s));
     for (const el of document.querySelectorAll<HTMLElement>('[data-milestone]'))
       el.classList.toggle('earned', !!s.milestones[Number(el.dataset.milestone)]);
-    document.querySelector('#fleet')!.textContent = s.harvesters.length + ' MÁY';
   }
 }

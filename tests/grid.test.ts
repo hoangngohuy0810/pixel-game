@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateMap } from '../src/world/MapGenerator.ts';
+import { generateLegacyMap as generateMap } from '../src/world/MapGenerator.ts';
 import { PlanetGrid, SIZE, HP, worldX, worldY, cellAt } from '../src/world/PlanetGrid.ts';
 test('phase 1: typed arrays, circle, strata and exact 5x5 safe area', () => {
   const g = generateMap();

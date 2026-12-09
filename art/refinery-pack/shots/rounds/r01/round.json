@@ -1,0 +1,628 @@
+{
+  "round": 1,
+  "at": 1796584721,
+  "elapsedMin": 22.83,
+  "budgetMin": 45,
+  "pct": 51,
+  "phase": "rounds",
+  "verdict": "NOT DONE at 51 %: 8 open, first: 1 light(s) sit inside a play-plane occluder: back walls, building fronts and furniture tak; 13 min of look rounds left, capture from min 36",
+  "nextRoundAt": 28,
+  "clock": "D:\\pixel-game\\.t0",
+  "kind": "still",
+  "kindFrom": "DECISIONS.md",
+  "open": [
+    {
+      "id": "light-in-solid",
+      "text": "1 light(s) sit inside a play-plane occluder: back walls, building fronts and furniture take occ 0, only ground and real solids occ 255: in a material, cast 'none' for what a light stands in front of and 'slab' for what must block it (light.md).",
+      "ref": "ref.mjs light 15",
+      "short": "1 light(s) sit inside a play-plane occluder: back walls, buildi…"
+    },
+    {
+      "id": "two-values",
+      "text": "two-values — region metal-table: 70 % of it sits at one light value (a lone face: 83 % of its normals point one way; a pool or a shadow that crosses it gives its 1.05 stops) (one light value on a face: under 50 % of it); one area of the play plane, 24.1 % of the frame at 10,189 (620x136), has one light value on one normal (a lone face), whatever crosses the rest (one such area: under 10 % of the frame): a mass over 2.5 % of the frame shows a lit and a shade side in the light view; a lone face gets relief, ridges or a second surface (ref.mjs surfaces 10)",
+      "ref": "ref.mjs surfaces 10",
+      "short": "two-values region metal-table: 70 % of it sits at one light value, a lone face: 83 % of its normals point one way; a pool or a shadow that crosses it gives its 1.05 stops, one light value on a face: under 50 % of it; one area of the play plane, 24.1 % of the frame at 10,189, 620x136, has one light value on one normal, a lone face, whatever crosses the rest, one such area: under 10 % of the frame"
+    },
+    {
+      "id": "plane-shares",
+      "text": "plane-shares — sky 9.8 % + play 90.2 % = 100.0 % (85 % at most): each plane behind the play plane shows 8 %+ of the frame; sky plus play plane 85 % at most; a near plane of 10–20 % in 2–3 tones, edge broken (ref.mjs primitives 4)",
+      "ref": "ref.mjs primitives 4",
+      "short": "plane-shares sky 9.8 % + play 90.2 % = 100.0 %, 85 % at most"
+    },
+    {
+      "id": "sky-built",
+      "text": "look sky-built: not ticked",
+      "ref": "ref.mjs scenes 8.9",
+      "short": "sky-built not ticked"
+    },
+    {
+      "id": "own-shadow",
+      "text": "look own-shadow: not ticked",
+      "ref": "ref.mjs light 22",
+      "short": "own-shadow not ticked"
+    },
+    {
+      "id": "reads-at-1x",
+      "text": "look reads-at-1x: not ticked",
+      "ref": "ref.mjs translate 4",
+      "short": "reads-at-1x not ticked"
+    },
+    {
+      "id": "ground-face",
+      "text": "look ground-face: not ticked",
+      "ref": "ref.mjs surfaces 8",
+      "short": "ground-face not ticked"
+    },
+    {
+      "id": "lever:light",
+      "text": "1 light(s) inside a solid",
+      "ref": "light.md §7, §12",
+      "short": "lever light: 1 light(s) inside a solid"
+    }
+  ],
+  "shares": {
+    "two-values": 24.1
+  },
+  "look": {
+    "rows": [
+      {
+        "id": "two-values",
+        "ok": false,
+        "measure": "region metal-table: 70 % of it sits at one light value (a lone face: 83 % of its normals point one way; a pool or a shadow that crosses it gives its 1.05 stops) (one light value on a face: under 50 % of it); one area of the play plane, 24.1 % of the frame at 10,189 (620x136), has one light value on one normal (a lone face), whatever crosses the rest (one such area: under 10 % of the frame)"
+      },
+      {
+        "id": "headroom",
+        "ok": true,
+        "measure": "0.0 % of the lit px at litClamp 1; 0.0 % of the lit px at light 2 or more (one colour: under 30 % of them, or under 2.5 % of the frame); per surface, none reaches the clamp (one colour at the clamp: under 60 % of a surface's lit side, or under 1 % of the frame)"
+      },
+      {
+        "id": "plane-shares",
+        "ok": false,
+        "measure": "sky 9.8 % + play 90.2 % = 100.0 % (85 % at most)"
+      },
+      {
+        "id": "lamp-ramps",
+        "ok": true,
+        "measure": "prelut and final keep their hues (the largest area that moves: 0 px, limit 30), lights.dither 0, no pale pool loses its hue (the largest such area: 0 px, limit 120), no glow ends in a hard edge over the lit cap (0 px together, limit 30), no glow is cut into rings over the sky or a flat plane behind (0 px together, limit 30), no light is ringed (0 thin bands the snap made on 4 of a light's 32 rays, 3 at most); a glow over a formed plane behind was not read for rings (8876 px with a normal inside a lamp's radius: a band there can be the form's own)"
+      },
+      {
+        "id": "lone-px",
+        "ok": true,
+        "measure": "0.2 % (limit 1 %)"
+      }
+    ],
+    "items": [
+      {
+        "id": "two-values",
+        "state": "fail",
+        "measure": "region metal-table: 70 % of it sits at one light value (a lone face: 83 % of its normals point one way; a pool or a shadow that crosses it gives its 1.05 stops) (one light value on a face: under 50 % of it); one area of the play plane, 24.1 % of the frame at 10,189 (620x136), has one light value on one normal (a lone face), whatever crosses the rest (one such area: under 10 % of the frame)"
+      },
+      {
+        "id": "headroom",
+        "state": "ok",
+        "measure": "0.0 % of the lit px at litClamp 1; 0.0 % of the lit px at light 2 or more (one colour: under 30 % of them, or under 2.5 % of the frame); per surface, none reaches the clamp (one colour at the clamp: under 60 % of a surface's lit side, or under 1 % of the frame)"
+      },
+      {
+        "id": "plane-shares",
+        "state": "fail",
+        "measure": "sky 9.8 % + play 90.2 % = 100.0 % (85 % at most)"
+      },
+      {
+        "id": "sky-built",
+        "state": "open",
+        "measure": ""
+      },
+      {
+        "id": "lamp-ramps",
+        "state": "ok",
+        "measure": "prelut and final keep their hues (the largest area that moves: 0 px, limit 30), lights.dither 0, no pale pool loses its hue (the largest such area: 0 px, limit 120), no glow ends in a hard edge over the lit cap (0 px together, limit 30), no glow is cut into rings over the sky or a flat plane behind (0 px together, limit 30), no light is ringed (0 thin bands the snap made on 4 of a light's 32 rays, 3 at most); a glow over a formed plane behind was not read for rings (8876 px with a normal inside a lamp's radius: a band there can be the form's own)"
+      },
+      {
+        "id": "own-shadow",
+        "state": "open",
+        "measure": ""
+      },
+      {
+        "id": "reads-at-1x",
+        "state": "open",
+        "measure": ""
+      },
+      {
+        "id": "ground-face",
+        "state": "open",
+        "measure": ""
+      },
+      {
+        "id": "lone-px",
+        "state": "ok",
+        "measure": "0.2 % (limit 1 %)"
+      }
+    ]
+  },
+  "complete": null,
+  "converged": null,
+  "change": null,
+  "lever": {
+    "id": "light",
+    "title": "the light view alone",
+    "how": "pools that land on things, form inside the shade, no discs or rings (--view lightstops for pools); beams and glows from the engine, not overlays",
+    "ref": "light.md §7, §12",
+    "why": "1 light(s) inside a solid"
+  },
+  "levers": {
+    "open": [
+      "figures",
+      "focal",
+      "plain",
+      "light",
+      "framing",
+      "second"
+    ],
+    "spent": [],
+    "worked": {},
+    "kept": false,
+    "reopened": null
+  },
+  "gaps": {
+    "plain": {
+      "gap": 6.044,
+      "text": "one flat region of 17.6 % of the frame",
+      "region": "box 49,20 543x169 #607381, the upper-centre"
+    },
+    "framing": {
+      "gap": 0.399,
+      "text": "dead dark 8×8 blocks 28 %",
+      "region": "the dark crop, lower-left"
+    },
+    "light": {
+      "gap": 4.63,
+      "text": "region cold-lamp: it reads 26.3 L, darker than its material in full shade under the plan's fill (93.9; its body tone is 93.9): baked occlusion or a darkness map sits on it, its body step is darker than the plan's, or the page's fill is under plan.json's light.fill. If it is meant to be this dark, give the region its own band (L: [lo, hi])",
+      "region": "the region cold-lamp"
+    }
+  },
+  "value": {
+    "now": {
+      "dark": 22.82,
+      "p5": 14.6,
+      "p50": 31.2,
+      "p95": 54.5,
+      "edge": 10.51
+    },
+    "ref": null,
+    "against": "no reference",
+    "gated": false,
+    "advice": false,
+    "off": false,
+    "washed": false,
+    "items": []
+  },
+  "planes": [
+    {
+      "name": "play",
+      "px": 207755,
+      "share": 90.17144097222223,
+      "sky": false,
+      "normals": 73.93014222743783,
+      "light": 1.1857030933709887,
+      "albedo": 3.124658301706891,
+      "shadow": 3.4056027815089784,
+      "shadowFrom": "shadow",
+      "unlit": 0.7393323867054945,
+      "judged": 89.50477430555556
+    },
+    {
+      "name": "sky",
+      "px": 22645,
+      "share": 9.828559027777779,
+      "sky": true,
+      "normals": null,
+      "light": null,
+      "albedo": null,
+      "shadow": null,
+      "shadowFrom": "",
+      "unlit": 100,
+      "judged": 0
+    }
+  ],
+  "planeHints": [],
+  "cover": null,
+  "palettes": [
+    {
+      "name": "refinery",
+      "count": 170
+    }
+  ],
+  "rows": {
+    "repetition": {
+      "on": "albedo",
+      "cells": 0,
+      "share": 0,
+      "shapes": 35,
+      "rows": 0,
+      "ref": null,
+      "limit": 14,
+      "gap": -1.4,
+      "planes": [
+        {
+          "name": "play",
+          "frame": 90.2,
+          "shapes": 30,
+          "repeated": 0,
+          "share": 0,
+          "rows": 0,
+          "region": ""
+        },
+        {
+          "name": "sky",
+          "frame": 9.8,
+          "shapes": 5,
+          "repeated": 0,
+          "share": 0,
+          "rows": 0,
+          "region": ""
+        }
+      ],
+      "byRegion": [
+        {
+          "name": "upper-left",
+          "shapes": 0,
+          "repeated": 0,
+          "share": 0
+        },
+        {
+          "name": "upper-centre",
+          "shapes": 0,
+          "repeated": 0,
+          "share": 0
+        },
+        {
+          "name": "upper-right",
+          "shapes": 0,
+          "repeated": 0,
+          "share": 0
+        },
+        {
+          "name": "middle-left",
+          "shapes": 3,
+          "repeated": 0,
+          "share": 0
+        },
+        {
+          "name": "centre",
+          "shapes": 5,
+          "repeated": 0,
+          "share": 0
+        },
+        {
+          "name": "middle-right",
+          "shapes": 3,
+          "repeated": 0,
+          "share": 0
+        },
+        {
+          "name": "lower-left",
+          "shapes": 1,
+          "repeated": 0,
+          "share": 0
+        },
+        {
+          "name": "lower-centre",
+          "shapes": 14,
+          "repeated": 0,
+          "share": 0
+        },
+        {
+          "name": "lower-right",
+          "shapes": 9,
+          "repeated": 0,
+          "share": 0
+        }
+      ],
+      "items": [
+        {
+          "where": "the frame",
+          "share": 0,
+          "shapes": 35,
+          "rows": 0,
+          "gap": -1.4,
+          "text": "the frame: 0 % of its 35 shapes are one silhouette repeated 4 times or more"
+        }
+      ],
+      "ruled": []
+    },
+    "objects": {
+      "share": 4,
+      "ref": null,
+      "offsets": 1,
+      "copies": 2,
+      "flagged": true,
+      "gap": 0.625,
+      "text": "4 % of the frame is a px-for-px copy of another part of it: the area at 45 %, 60 % (11 x 19 % of the frame) appears again -84, 6 units away: one object stamped, or two things alike in that part. Look at the area: a whole object that repeats is built from a recipe with its own seed per instance, silhouette varied first; on a lit frame two like casters throw like shadows (read the albedo view instead)",
+      "where": "the lower-centre",
+      "groups": []
+    },
+    "regions": {
+      "plan": "D:\\pixel-game\\art\\refinery-pack\\plan.json",
+      "against": "the plan plan.json (no reference picture: tone and pattern size only)",
+      "view": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "viewWhy": "the scene is one frame",
+      "n": 5,
+      "off": 2,
+      "sheet": "D:\\pixel-game\\art\\refinery-pack\\shots\\rounds\\r01\\regions.png",
+      "skipped": [],
+      "rows": [
+        {
+          "name": "cold-lamp",
+          "shape": "cold-task-lamp",
+          "ok": false,
+          "accepted": false,
+          "worst": "L",
+          "gap": 5.63,
+          "now": 26.3,
+          "ref": 93.9,
+          "hint": "it reads 26.3 L, darker than its material in full shade under the plan's fill (93.9; its body tone is 93.9): baked occlusion or a darkness map sits on it, its body step is darker than the plan's, or the page's fill is under plan.json's light.fill. If it is meant to be this dark, give the region its own band (L: [lo, hi])",
+          "box": [
+            0.3,
+            0.27,
+            0.14,
+            0.07
+          ],
+          "shadow": 0
+        },
+        {
+          "name": "metal-table",
+          "shape": "bench-top",
+          "ok": false,
+          "accepted": false,
+          "worst": "markSize",
+          "gap": 1.23,
+          "now": 21.2,
+          "ref": 62.1,
+          "hint": "marks read 21.2 units, the plan's cell makes 62.1 to 99.4 here (141.1 face-on: this plane shows them shorter, smallest toward its horizon): (1) the cell you built differs from the plan's: write the cell you built into plan.json's pattern.cell; (2) the form's du, dv scale the pattern",
+          "box": [
+            0.25,
+            0.57,
+            0.5,
+            0.27
+          ],
+          "shadow": 11
+        },
+        {
+          "name": "feed",
+          "shape": "ore-feed",
+          "ok": true,
+          "accepted": false,
+          "worst": "L",
+          "gap": 0,
+          "now": 36.1,
+          "ref": 39.7,
+          "hint": "it reads 36.1 L, inside what the plan's light gives its material (18.5 in full shade to 59.6 turned to the key)",
+          "box": [
+            0.09,
+            0.29,
+            0.14,
+            0.36
+          ],
+          "shadow": 13
+        },
+        {
+          "name": "funnel",
+          "shape": "crystal-funnel",
+          "ok": true,
+          "accepted": false,
+          "worst": "L",
+          "gap": 0,
+          "now": 32.4,
+          "ref": 53,
+          "hint": "it reads 32.4 L, inside what the plan's light gives its material (24.8 in full shade to 73.2 turned to the key)",
+          "box": [
+            0.79,
+            0.58,
+            0.16,
+            0.28
+          ],
+          "shadow": 1
+        },
+        {
+          "name": "window",
+          "shape": "observation-window",
+          "ok": true,
+          "accepted": false,
+          "worst": "L",
+          "gap": 0,
+          "now": 21.5,
+          "ref": 19.1,
+          "hint": "it reads 21.5 L, inside what the plan's light gives its material (8.4 in full shade to 21.5 turned to the key)",
+          "box": [
+            0.3,
+            0.08,
+            0.4,
+            0.38
+          ],
+          "shadow": 0
+        }
+      ]
+    },
+    "layout": null,
+    "farBand": {
+      "px": 0,
+      "share": 0,
+      "now": null,
+      "ref": null,
+      "gap": -1,
+      "text": ""
+    },
+    "mid": null,
+    "keyMotion": null,
+    "mass": null,
+    "figureClip": null
+  },
+  "repeat": null,
+  "captureAt": 36,
+  "capture": {
+    "sec": null,
+    "estimate": false,
+    "fresh": null,
+    "file": null
+  },
+  "hud": false,
+  "anchor": {
+    "file": null,
+    "name": "none",
+    "why": "the Anchor line of DECISIONS.md says none",
+    "auto": false,
+    "scale": null,
+    "width": null,
+    "height": null
+  },
+  "photo": null,
+  "key": null,
+  "frame": {
+    "width": 640,
+    "height": 360
+  },
+  "zoom": {
+    "sheet": 1,
+    "crops": 4
+  },
+  "crops": [
+    {
+      "label": "now busy 1 @360,154",
+      "x": 360,
+      "y": 154,
+      "w": 80,
+      "h": 45,
+      "edges": 0.3963888888888889,
+      "lum": 0.22331814674091421,
+      "dark": 0.3388888888888889,
+      "black": 0.17555555555555555
+    },
+    {
+      "label": "now busy 2 @200,154",
+      "x": 200,
+      "y": 154,
+      "w": 80,
+      "h": 45,
+      "edges": 0.3952777777777778,
+      "lum": 0.1955649248469207,
+      "dark": 0.4141666666666667,
+      "black": 0.21416666666666667
+    },
+    {
+      "label": "now calm @80,22",
+      "x": 80,
+      "y": 22,
+      "w": 80,
+      "h": 45,
+      "edges": 0,
+      "lum": 0.43910354375839233,
+      "dark": 0,
+      "black": 0
+    },
+    {
+      "label": "now dark @80,264",
+      "x": 80,
+      "y": 264,
+      "w": 80,
+      "h": 45,
+      "edges": 0,
+      "lum": 0.1292274445295334,
+      "dark": 1,
+      "black": 0
+    },
+    {
+      "label": "now flat @49,20 543x169",
+      "x": 201,
+      "y": 60,
+      "w": 240,
+      "h": 90
+    }
+  ],
+  "anchorCrops": [],
+  "boxes": [],
+  "figures": [],
+  "lightStats": {
+    "dropped": 0,
+    "candidates": 0,
+    "budget": 12,
+    "inSolid": 1,
+    "ceiling": 0,
+    "cookie": 0,
+    "drift": 0
+  },
+  "lightRange": {
+    "range": 1.1857030933709887,
+    "share": 0.43961024293181106,
+    "p10": 0.3119257986545563,
+    "p90": 0.7095507979393005,
+    "n": 113481,
+    "clipped": 0
+  },
+  "life": null,
+  "piloted": false,
+  "pageWarnings": [
+    "[renderer] 1 light(s) sit INSIDE a play-plane occluder: #2 (plain at 324,250: layer \"play\", occ 176, z 0.38). Blocked in every direction, such a light shows a hard star-shaped core and leaves the wall round it dark. Back walls, panels and fixtures behind the actors take occ 0 — brush({ z: Z.WALL, occ: 0 }) before painting them (a parallax-1 layer starts at occ 255) — or move the light out of the solid (stats.lightsInSolid counts them)."
+  ],
+  "planNotes": [],
+  "numbers": {
+    "flat": {
+      "now": 56.13178370283556,
+      "anchor": null
+    },
+    "contrast": {
+      "now": 0,
+      "anchor": null
+    },
+    "palette": {
+      "now": 72,
+      "anchor": null
+    },
+    "planeDark": {
+      "now": 44.736111111111114,
+      "anchor": null
+    },
+    "planeMid": {
+      "now": 32.677517361111114,
+      "anchor": null
+    },
+    "planeLight": {
+      "now": 22.58637152777778,
+      "anchor": null
+    },
+    "lumP50": {
+      "now": 0.1892196089029312,
+      "anchor": null
+    },
+    "satP50": {
+      "now": 0.4000000059604645,
+      "anchor": null
+    }
+  },
+  "sheet": "D:\\pixel-game\\art\\refinery-pack\\shots\\rounds\\r01\\sheet.png",
+  "warnings": [
+    "FLAT REGION — one colour holds 17.6 % of the frame (2.50 % at most): box 49,20 543x169 #607381, the upper-centre; the \"now flat\" crop on the sheet shows it. Give it 2–4 large value steps: a form for the key to model, a far shape a step off the haze, a soft pattern in the surface's own u, v, or light that crosses it (surfaces.md, primitives.md; the plain lever).",
+    "1 light(s) sit inside a play-plane occluder: back walls, building fronts and furniture take occ 0, only ground and real solids occ 255: in a material, cast 'none' for what a light stands in front of and 'slab' for what must block it (light.md).",
+    "OBJECTS — 4 % of the frame is a px-for-px copy of another part of it: the area at 45 %, 60 % (11 x 19 % of the frame) appears again -84, 6 units away: one object stamped, or two things alike in that part. Look at the area: a whole object that repeats is built from a recipe with its own seed per instance, silhouette varied first; on a lit frame two like casters throw like shadows (read the albedo view instead) (surfaces.md, recipes).",
+    "REGIONS — 2 of 5 named region(s) do not read as planned: cold-lamp (it reads 26.3 L, darker than its material in full shade under the plan's fill (93.9; its body tone is 93.9): baked occlusion or a darkness map sits on it, its body step is darker than the plan's, or the page's fill is under plan.json's light.fill. If it is meant to be this dark, give the region its own band (L: [lo, hi])); metal-table (marks read 21.2 units, the plan's cell makes 62.1 to 99.4 here (141.1 face-on: this plane shows them shorter, smallest toward its horizon): (1) the cell you built differs from the plan's: write the cell you built into plan.json's pattern.cell; (2) the form's du, dv scale the pattern). A region can pass every whole-frame number and still be the wrong material: open shots\\rounds\\r01\\regions.png (each at 4x), say what each is made of, fix the worst first.",
+    "two-values — region metal-table: 70 % of it sits at one light value (a lone face: 83 % of its normals point one way; a pool or a shadow that crosses it gives its 1.05 stops) (one light value on a face: under 50 % of it); one area of the play plane, 24.1 % of the frame at 10,189 (620x136), has one light value on one normal (a lone face), whatever crosses the rest (one such area: under 10 % of the frame): a mass over 2.5 % of the frame shows a lit and a shade side in the light view; a lone face gets relief, ridges or a second surface (ref.mjs surfaces 10)",
+    "plane-shares — sky 9.8 % + play 90.2 % = 100.0 % (85 % at most): each plane behind the play plane shows 8 %+ of the frame; sky plus play plane 85 % at most; a near plane of 10–20 % in 2–3 tones, edge broken (ref.mjs primitives 4)"
+  ],
+  "advice": [
+    "FLAT REGION — one colour holds 17.6 % of the frame (2.50 % at most): box 49,20 543x169 #607381, the upper-centre; the \"now flat\" crop on the sheet shows it. Give it 2–4 large value steps: a form for the key to model, a far shape a step off the haze, a soft pattern in the surface's own u, v, or light that crosses it (surfaces.md, primitives.md; the plain lever).",
+    "OBJECTS — 4 % of the frame is a px-for-px copy of another part of it: the area at 45 %, 60 % (11 x 19 % of the frame) appears again -84, 6 units away: one object stamped, or two things alike in that part. Look at the area: a whole object that repeats is built from a recipe with its own seed per instance, silhouette varied first; on a lit frame two like casters throw like shadows (read the albedo view instead) (surfaces.md, recipes).",
+    "REGIONS — 2 of 5 named region(s) do not read as planned: cold-lamp (it reads 26.3 L, darker than its material in full shade under the plan's fill (93.9; its body tone is 93.9): baked occlusion or a darkness map sits on it, its body step is darker than the plan's, or the page's fill is under plan.json's light.fill. If it is meant to be this dark, give the region its own band (L: [lo, hi])); metal-table (marks read 21.2 units, the plan's cell makes 62.1 to 99.4 here (141.1 face-on: this plane shows them shorter, smallest toward its horizon): (1) the cell you built differs from the plan's: write the cell you built into plan.json's pattern.cell; (2) the form's du, dv scale the pattern). A region can pass every whole-frame number and still be the wrong material: open shots\\rounds\\r01\\regions.png (each at 4x), say what each is made of, fix the worst first."
+  ],
+  "notes": [],
+  "next": [
+    "LOOK at shots\\rounds\\r01\\sheet.png and shots\\rounds\\r01\\regions.png (the plan's regions at 4x, 2 off), then: round.mjs --note \"…\" \"…\" \"…\" (the 3 biggest differences from the spec and the plan, biggest first, each with where and its lever; they go under round 1 in shots\\LOG.md)",
+    "DO: fix open item 1 — 1 light(s) sit inside a play-plane occluder: back walls, building fronts and furniture take occ 0, only ground and real solids occ 255: in a material, cast 'none' for what a light stands in front of and 'slab' for what must block it (light.md). (ref.mjs light 15)",
+    "LEVER: READ light.md §7, §12 — the light view alone (1 light(s) inside a solid): pools that land on things, form inside the shade, no discs or rings (--view lightstops for pools); beams and glows from the engine, not overlays. Tag notes [light]; round.mjs --done light \"why\" when spent.",
+    "LIST: 6 of 9 look items open (two-values, plane-shares, sky-built, own-shadow, …): round.mjs --look",
+    "TIME: next round ~min 28; final capture from min 36 (time it once: record.mjs … --dry-estimate). Never wait for the clock: spare minutes go to the lever. CLOCK: started 01:52, read from D:\\pixel-game\\.t0. Hand over only through round.mjs --handover."
+  ]
+}

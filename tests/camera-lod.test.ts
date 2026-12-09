@@ -19,7 +19,7 @@ test('phase 3: smooth zoom preserves cursor world position and clamps zoom; pan 
   assert.equal(c.zoom, 6);
   c.zoomAt(500, 350, 100000);
   for (let i = 0; i < 120; i++) c.update(1 / 60);
-  assert.equal(c.zoom, 0.8);
+  assert.equal(c.zoom, 0.1);
   c.dragging = true;
   c.pan(20, 10);
   c.dragging = false;

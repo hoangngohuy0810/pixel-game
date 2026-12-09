@@ -1,5 +1,5 @@
 import type { Simulation } from '../core/Simulation.ts';
-import { worldX, worldY, Tile } from '../world/PlanetGrid.ts';
+import { worldX, worldY, Tile, WORLD_SCALE } from '../world/PlanetGrid.ts';
 export type HarvesterState =
   'IDLE' | 'MOVING_TO_TILE' | 'MINING' | 'PICKUP' | 'RETURNING' | 'WAITING';
 export class Harvester {
@@ -20,24 +20,10 @@ export class Harvester {
   dps = 10;
   heavy = false;
   returned = 0;
-  constructor(id: number) {
+  constructor(id: number, x = 0, y = 0) {
     this.id = id;
-    this.x = id * 5;
-    this.y = 0;
-  }
-  move(x: number, y: number, speed: number, dt: number): boolean {
-    const dx = x - this.x,
-      dy = y - this.y,
-      d = Math.hypot(dx, dy);
-    this.angle = Math.atan2(dy, dx);
-    if (d <= speed * dt + 1) {
-      this.x = x;
-      this.y = y;
-      return true;
-    }
-    this.x += (dx / d) * speed * dt;
-    this.y += (dy / d) * speed * dt;
-    return false;
+    this.x = x + (id * 5) / WORLD_SCALE;
+    this.y = y;
   }
   receive(type: number): void {
     this.cargo[this.count++] = type;
@@ -47,21 +33,30 @@ export class Harvester {
     this.state = 'IDLE';
   }
   update(sim: Simulation, dt: number): void {
+    const position = sim.navigation.accessPoint(sim.grid, this.x, this.y);
+    if (position.x !== this.x || position.y !== this.y) {
+      this.x = position.x;
+      this.y = position.y;
+      if (this.state === 'MINING') this.state = 'MOVING_TO_TILE';
+    }
     if (
       (this.state === 'MOVING_TO_TILE' || this.state === 'MINING') &&
-      (this.targetBeaconRevision !== sim.beacon.revision ||
-        !sim.frontier.has(sim.grid, this.target))
+      (this.targetBeaconRevision !== sim.beacon.revision || !sim.targetAllowed(this.target))
     ) {
       this.target = -1;
       this.state = 'IDLE';
     }
     if (this.state === 'WAITING' || this.state === 'RETURNING') {
-      const rx = sim.relay && sim.beacon.active ? sim.beacon.x : 0,
-        ry = sim.relay && sim.beacon.active ? sim.beacon.y : 0;
+      const rx = sim.relay && sim.beacon.active ? sim.beacon.x : sim.grid.stationX,
+        ry = sim.relay && sim.beacon.active ? sim.beacon.y : sim.grid.stationY;
+      const destination = sim.navigation.accessPoint(sim.grid, rx, ry);
       const speed = this.speed * 2.5 * (this.heavy ? 0.5 : 1) * sim.returnMultiplier;
-      if (this.state === 'WAITING' && Math.hypot(rx - this.x, ry - this.y) > 3)
+      if (
+        this.state === 'WAITING' &&
+        Math.hypot(destination.x - this.x, destination.y - this.y) > 0.01
+      )
         this.state = 'RETURNING';
-      if (this.move(rx, ry, speed, dt)) {
+      if (sim.navigation.travel(sim.grid, this, destination, speed, dt)) {
         while (this.count && sim.hopper.push(this.cargo[0])) {
           this.load -= this.cargo[0] === Tile.HEAVY ? 3 : 1;
           this.cargo.copyWithin(0, 1, this.count);
@@ -107,7 +102,13 @@ export class Harvester {
         this.state = 'IDLE';
         return;
       }
-      this.move(sim.orbs.x[this.orb], sim.orbs.y[this.orb], this.speed, dt);
+      if (sim.orbs.type[this.orb] >= Tile.HEAVY) return;
+      const destination = sim.navigation.accessPoint(
+        sim.grid,
+        sim.orbs.x[this.orb],
+        sim.orbs.y[this.orb],
+      );
+      sim.navigation.travel(sim.grid, this, destination, this.speed, dt);
       return;
     }
     if (!sim.grid.type[this.target]) {
@@ -117,8 +118,22 @@ export class Harvester {
     }
     const tx = worldX(this.target),
       ty = worldY(this.target);
-    if (this.state === 'MOVING_TO_TILE' && this.move(tx, ty, this.speed, dt)) this.state = 'MINING';
+    if (this.state === 'MOVING_TO_TILE') {
+      const destination = sim.navigation.miningPoint(sim.grid, this.target);
+      if (!destination) {
+        this.target = -1;
+        this.state = 'IDLE';
+        return;
+      }
+      if (sim.navigation.travel(sim.grid, this, destination, this.speed, dt)) this.state = 'MINING';
+    }
     if (this.state === 'MINING') {
+      if (!sim.navigation.standingAt(sim.grid, this.target, this.x, this.y)) {
+        this.state = 'MOVING_TO_TILE';
+        return;
+      }
+      this.angle = Math.atan2(ty - this.y, tx - this.x);
+      sim.grid.reveal(this.target);
       this.miningBank += this.dps * (sim.overload > 0 ? 1.5 : 1) * dt;
       if (this.miningBank >= 1) {
         const amount = Math.floor(this.miningBank);

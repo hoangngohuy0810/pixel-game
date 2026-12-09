@@ -5,13 +5,13 @@ import { CARGO, HOPPER, UPGRADE } from '../src/core/EconomyManager.ts';
 test('phase 5: exponential price, atomic spending, max levels and all capacity steps', () => {
   const s = new Simulation(),
     e = s.economy;
-  assert.equal(e.cost(0), 10);
+  assert.equal(e.cost(0), 24);
   assert.equal(e.buy(s, 0), false);
   s.dust = 100000;
   assert(e.buy(s, 0));
-  assert.equal(s.dust, 99990);
-  assert.equal(e.cost(0), 14);
-  assert.equal(s.harvesters[0].speed, 64 * 1.15);
+  assert.equal(s.dust, 99976);
+  assert.equal(e.cost(0), 34);
+  assert.equal(s.harvesters[0].speed, 64 * 1.12);
   for (let n = 1; n <= 5; n++) {
     assert(e.buy(s, 2));
     assert(e.buy(s, 4));
@@ -23,7 +23,7 @@ test('phase 5: exponential price, atomic spending, max levels and all capacity s
   assert.equal(e.buy(s, 99), false);
   for (const u of UPGRADE) while (e.levels[u.id] < u.max) assert(e.buy(s, u.id));
   assert.equal(s.harvesters.length, 4);
-  assert.equal(s.harvesters[0].dps, 85);
+  assert.equal(s.harvesters[0].dps, 55);
   assert.equal(s.refinery.efficiency, 2.5);
 });
 test('phase 5: milestones fire once, fifth bonus machine, return x2 and 60% cleanup', () => {

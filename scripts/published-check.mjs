@@ -27,7 +27,7 @@ try {
   assert.equal(await page.title(), 'Crust & Core — Dust Asteroid');
   assert(assets.length >= 2 && assets.every((r) => r.status === 200));
   assert(await page.evaluate(() => !('__core' in window)), 'Release build must omit dev hook');
-  await page.click('#world', { position: { x: 800, y: 450 } });
+  await page.click('#world', { position: { x: 800, y: 450 }, button: 'right' });
   await page.keyboard.press('Space');
   assert(await page.locator('#chamber').isVisible());
   assert(!(await page.locator('#world').isVisible()));

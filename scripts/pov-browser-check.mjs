@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { seedGame } from './browser-fixture.mjs';
 await mkdir('artifacts', { recursive: true });
 let browser;
 try {
@@ -29,6 +30,7 @@ try {
       deviceScaleFactor: 1,
     });
     const page = await context.newPage();
+    await seedGame(page);
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
@@ -72,19 +74,20 @@ try {
       count: window.__core.sim.refinery.count,
       hp: window.__core.sim.refinery.hp[0],
       refined: window.__core.sim.refined,
+      value: window.__core.sim.refinery.type[0] === 1 ? 1 : 2,
     }));
     assert.equal(loaded.count, 5);
-    assert.equal(loaded.hp, 3);
+    assert.equal(loaded.hp, loaded.value === 1 ? 2 : 3);
     assert.equal(loaded.refined, 0);
     await page.waitForTimeout(400);
     assert.equal(
       await page.evaluate(() => window.__core.sim.refinery.hp[0]),
-      3,
+      loaded.hp,
       'No automatic damage before upgrade',
     );
     await page.screenshot({ path: 'artifacts/pov-' + name + '-manual.png' });
     const ore = await point(page, 0);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < loaded.hp; i++) {
       if (name === 'mobile') await page.touchscreen.tap(ore.x, ore.y);
       else await page.mouse.click(ore.x, ore.y);
       if (i === 0) {
@@ -92,11 +95,11 @@ try {
         await page.screenshot({ path: 'artifacts/pov-' + name + '-impact.png' });
       }
       await page.waitForTimeout(250);
-      if (i < 2) assert.equal(await page.evaluate(() => window.__core.sim.refined), 0);
+      if (i < loaded.hp - 1) assert.equal(await page.evaluate(() => window.__core.sim.refined), 0);
     }
     await page.waitForTimeout(150);
     assert.equal(await page.evaluate(() => window.__core.sim.refined), 1);
-    assert.equal(await page.evaluate(() => window.__core.sim.dust), 2);
+    assert.equal(await page.evaluate(() => window.__core.sim.dust), loaded.value);
     await page.evaluate(() => {
       if (!window.__core.save()) throw new Error('Save failed');
     });
@@ -105,7 +108,7 @@ try {
     assert.equal(await page.evaluate(() => window.__core.sim.refinery.autoRate), 0);
     await page.click('#enter-chamber');
     assert(await page.locator('#chamber').isVisible());
-    assert.equal(await page.locator('#station-dust').textContent(), '2');
+    assert.equal(await page.locator('#station-dust').textContent(), String(loaded.value));
     await page.click('#close-chamber');
     assert(await page.locator('#world').isVisible());
     assert(!(await page.locator('#chamber').isVisible()));

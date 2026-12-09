@@ -1,0 +1,363 @@
+{
+  "assets": 27,
+  "pngs": 54,
+  "consoleErrors": [],
+  "failedRequests": [],
+  "glErrors": [],
+  "dimensions": true,
+  "crispAlpha": true,
+  "nearest3x": true,
+  "paletteLimit": 256,
+  "files": [
+    {
+      "id": "background/refinery-chamber",
+      "width": 640,
+      "height": 360,
+      "opaquePixels": 230400,
+      "transparentPixels": 0,
+      "colors": 63,
+      "alpha": [
+        255
+      ],
+      "sha256": "0fa3af2f7dbf42e2c980210e997ae9c0846a78432462537a6f171c34704ed705"
+    },
+    {
+      "id": "geodes/geode-intact",
+      "width": 64,
+      "height": 64,
+      "opaquePixels": 1852,
+      "transparentPixels": 2244,
+      "colors": 22,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "5f67b213b3391d30fc13a873a050d9327cf0a7142370e1f6a10f78365b9566f0"
+    },
+    {
+      "id": "geodes/geode-cracked-cyan",
+      "width": 64,
+      "height": 64,
+      "opaquePixels": 1852,
+      "transparentPixels": 2244,
+      "colors": 27,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "2a1a57cd1a646e59dc9ae50be926e042d5c088e0d35f6bb4176e0377cae89615"
+    },
+    {
+      "id": "geodes/geode-split-cyan",
+      "width": 64,
+      "height": 64,
+      "opaquePixels": 1545,
+      "transparentPixels": 2551,
+      "colors": 29,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "e2f1a0c9aeb83bf455591e28bb4983452d48bead15a597397acd10e93cfca4a1"
+    },
+    {
+      "id": "crystals/energy-cyan",
+      "width": 32,
+      "height": 32,
+      "opaquePixels": 368,
+      "transparentPixels": 656,
+      "colors": 4,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "e9283499d1fdc6161e8a426239520b7ebebfe5f9b24ce07b20432564f6fe3885"
+    },
+    {
+      "id": "geodes/geode-cracked-purple",
+      "width": 64,
+      "height": 64,
+      "opaquePixels": 1852,
+      "transparentPixels": 2244,
+      "colors": 25,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "068a8a45ab4c91cc83e146e27b0f1eed6a1564b9cb8f5a58e3c78799e865cb5a"
+    },
+    {
+      "id": "geodes/geode-split-purple",
+      "width": 64,
+      "height": 64,
+      "opaquePixels": 1545,
+      "transparentPixels": 2551,
+      "colors": 32,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "2a1dad4c2f26812d6a74cf5398f2d711da99c1d0f7937d99b75361d5df23fbd5"
+    },
+    {
+      "id": "crystals/rare-core-purple",
+      "width": 32,
+      "height": 32,
+      "opaquePixels": 368,
+      "transparentPixels": 656,
+      "colors": 4,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "0054aeeb78d467ed4ba2f5f95576ca3d57845a76d2a6f7096179469b8a3aea4a"
+    },
+    {
+      "id": "geodes/geode-cracked-gold",
+      "width": 64,
+      "height": 64,
+      "opaquePixels": 1852,
+      "transparentPixels": 2244,
+      "colors": 28,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "b89ccba3d838902a7b5f83f148f051556df4305bb8c815473a8d4393c46e7c85"
+    },
+    {
+      "id": "geodes/geode-split-gold",
+      "width": 64,
+      "height": 64,
+      "opaquePixels": 1545,
+      "transparentPixels": 2551,
+      "colors": 34,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "35d7f8f816db277b154ad7f7ce52cd46262053131778b37705eec56f89e34bde"
+    },
+    {
+      "id": "crystals/rare-core-gold",
+      "width": 32,
+      "height": 32,
+      "opaquePixels": 368,
+      "transparentPixels": 656,
+      "colors": 3,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "afed135ec4d5414bccae9be369b8f794966e482dd969d9145704acc07683e492"
+    },
+    {
+      "id": "tools/cursor-emitter-idle",
+      "width": 40,
+      "height": 56,
+      "opaquePixels": 851,
+      "transparentPixels": 1389,
+      "colors": 18,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "fe12d276585ed28f9d5f7e665d5d0f8749b734c1fe44b01ad253fad7589e354c"
+    },
+    {
+      "id": "tools/cursor-emitter-active",
+      "width": 40,
+      "height": 56,
+      "opaquePixels": 905,
+      "transparentPixels": 1335,
+      "colors": 20,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "720a679f0d1eb10598db181c42f1f9de6bde224760793f05973cd186c10f037a"
+    },
+    {
+      "id": "automation/laser-rail",
+      "width": 480,
+      "height": 80,
+      "opaquePixels": 9848,
+      "transparentPixels": 28552,
+      "colors": 51,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "3bc4307b7b601fdf1ca98aa80823a05ef99407e285fa343a86485400ff2b1f1f"
+    },
+    {
+      "id": "automation/rail-only",
+      "width": 480,
+      "height": 40,
+      "opaquePixels": 9268,
+      "transparentPixels": 9932,
+      "colors": 48,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "9fe2a95e40f8cfb338a9d9e66d0c87a9d1f17c4efe3d44ace76b2b81a5f30d17"
+    },
+    {
+      "id": "automation/laser-carriage",
+      "width": 40,
+      "height": 56,
+      "opaquePixels": 1156,
+      "transparentPixels": 1084,
+      "colors": 12,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "d890cfddc00f32828c0eabd4c8041191849c25aa96c88518a2872d8d4a10ae1c"
+    },
+    {
+      "id": "geodes/geode-empty-halves-cyan",
+      "width": 64,
+      "height": 64,
+      "opaquePixels": 1410,
+      "transparentPixels": 2686,
+      "colors": 26,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "1b8afe72e3290f273e527b177812c89a96a8cd913380b7ff3fc4523cf703e76d"
+    },
+    {
+      "id": "geodes/geode-empty-halves-purple",
+      "width": 64,
+      "height": 64,
+      "opaquePixels": 1410,
+      "transparentPixels": 2686,
+      "colors": 28,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "ce673a6f478db2cc221b790fd8ed97c1e0e4077d80576e65dc00c40651bab434"
+    },
+    {
+      "id": "geodes/geode-empty-halves-gold",
+      "width": 64,
+      "height": 64,
+      "opaquePixels": 1410,
+      "transparentPixels": 2686,
+      "colors": 30,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "a47ac79feb602955673aab8c786f98bd53e5bdaaa5e4039f06c73b68d4c00829"
+    },
+    {
+      "id": "particles/debris-grey-01",
+      "width": 12,
+      "height": 12,
+      "opaquePixels": 39,
+      "transparentPixels": 105,
+      "colors": 4,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "6d80b06e5afb42144e11f2fdf9367ff983958def78fbc0d39d527b7a2d4359e0"
+    },
+    {
+      "id": "particles/debris-grey-02",
+      "width": 12,
+      "height": 12,
+      "opaquePixels": 48,
+      "transparentPixels": 96,
+      "colors": 4,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "fb10bf90cecf2186861035a160e87923830273596483935d5fab95649d52651c"
+    },
+    {
+      "id": "particles/debris-grey-03",
+      "width": 12,
+      "height": 12,
+      "opaquePixels": 47,
+      "transparentPixels": 97,
+      "colors": 4,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "aae9e54828f7ce4eadce5133f4a460ca60e38b04f9c526778b5c5452d11a0122"
+    },
+    {
+      "id": "particles/debris-grey-04",
+      "width": 12,
+      "height": 12,
+      "opaquePixels": 45,
+      "transparentPixels": 99,
+      "colors": 4,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "9fb2b43e09484be9b5517fbe28fdd828b39f5d28ec15b82ce884d297f00ab957"
+    },
+    {
+      "id": "particles/debris-grey-05",
+      "width": 12,
+      "height": 12,
+      "opaquePixels": 48,
+      "transparentPixels": 96,
+      "colors": 4,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "ca1cf1ea87efe75e404d404125e3b9795a36e97b27222c69883bcc79f62ce459"
+    },
+    {
+      "id": "particles/debris-grey-06",
+      "width": 12,
+      "height": 12,
+      "opaquePixels": 53,
+      "transparentPixels": 91,
+      "colors": 4,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "4e85c75b1c9f5a7c4c064255df96b8a0318b28b5cdafca921fc3ac2833bbb166"
+    },
+    {
+      "id": "effects/laser-pulse",
+      "width": 12,
+      "height": 48,
+      "opaquePixels": 230,
+      "transparentPixels": 346,
+      "colors": 3,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "0b2252eed255df25b88a8f241b761be14502d942d7abd8105d7a4db815b65a1c"
+    },
+    {
+      "id": "effects/impact-spark",
+      "width": 24,
+      "height": 24,
+      "opaquePixels": 95,
+      "transparentPixels": 481,
+      "colors": 1,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "3289d7218b5e85a25fcbf89f208051659671f2cbc7729a0865b07f9ed2a75b71"
+    }
+  ]
+}

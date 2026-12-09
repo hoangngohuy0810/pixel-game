@@ -1,9 +1,13 @@
 export const SIZE = 64;
 export const TILE = 8;
+export const WORLD_SCALE = 7;
+export const MINING_REACH = 5.5;
+export const MACHINE_RADIUS = 1;
 export const CELLS = SIZE * SIZE;
 export const Tile = { EMPTY: 0, DUST: 1, STONE: 2, HEAVY: 3, ZERO: 4, RESONANT: 5 } as const;
 export const HP = [0, 10, 30, 45, 20, 80];
 export const VALUE = [0, 1, 2, 6, 3, 4];
+export type MapLayout = 'continent' | 'asteroid';
 export function worldX(i: number): number {
   return ((i % SIZE) - 32) * TILE + TILE / 2;
 }
@@ -21,6 +25,31 @@ export class PlanetGrid {
   readonly maxHp = new Uint8Array(CELLS);
   readonly original = new Uint8Array(CELLS);
   readonly dirty = new Uint8Array(CELLS);
+  readonly revealed = new Uint8Array(CELLS);
+  readonly layout: MapLayout;
+  private stationTotal = -1;
+  private stationBottom = 180;
+  constructor(layout: MapLayout = 'continent') {
+    this.layout = layout;
+  }
+  get stationX(): number {
+    return this.layout === 'continent' ? -212 : 0;
+  }
+  get stationY(): number {
+    if (this.layout === 'asteroid') return 0;
+    if (this.stationTotal !== this.total) {
+      this.stationTotal = this.total;
+      this.stationBottom = 180;
+      for (let row = SIZE - 1; row >= 0; row--) {
+        const i = row * SIZE + 5;
+        if (this.original[i]) {
+          this.stationBottom = worldY(i) + 12;
+          break;
+        }
+      }
+    }
+    return this.stationBottom;
+  }
   total = 0;
   remaining = 0;
   revision = 0;
@@ -41,6 +70,7 @@ export class PlanetGrid {
   }
   damage(i: number, amount: number): boolean {
     if (!this.type[i] || amount <= 0) return false;
+    this.reveal(i);
     this.hp[i] = Math.max(0, this.hp[i] - amount);
     this.dirty[i] = 1;
     if (this.hp[i] === 0) {
@@ -54,6 +84,12 @@ export class PlanetGrid {
       return true;
     }
     return false;
+  }
+  reveal(i: number): void {
+    if (i >= 0 && this.type[i] && !this.revealed[i]) {
+      this.revealed[i] = 1;
+      this.dirty[i] = 1;
+    }
   }
   exposed(i: number): boolean {
     if (!this.type[i]) return false;

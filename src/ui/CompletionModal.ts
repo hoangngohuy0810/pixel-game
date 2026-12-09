@@ -15,13 +15,14 @@ export class CompletionModal {
   readonly sim: Simulation;
   readonly dialog: HTMLDialogElement;
   shown = false;
-  constructor(sim: Simulation, onRestart?: () => void) {
+  onRestart: () => void = () => {};
+  constructor(sim: Simulation) {
     this.sim = sim;
     document
       .querySelector('#app')!
       .insertAdjacentHTML(
         'beforeend',
-        `<dialog id="completion"><small class="complete-code">MISSION 01 / SURFACE CLEARED</small><div class="complete-icon">✦</div><h1>Lớp vỏ đã lùi.<br>Lõi sáng đã lên.</h1><p>Bạn đã dọn sạch tiểu hành tinh Bụi.</p><div class="result-grid"><div><small>DIỆN TÍCH</small><b>100.0%</b></div><div><small>THỜI GIAN</small><b id="result-time"></b></div><div><small>ĐÃ TINH LUYỆN</small><b id="result-refined"></b></div><div><small>ĐỘI MÁY</small><b id="result-fleet"></b></div></div><p id="pending-refine"></p><button id="continue-refining" class="primary">TIẾP TỤC TINH LUYỆN</button><button class="restart">CHƠI LẠI</button></dialog>`,
+        `<dialog id="completion"><small class="complete-code">MISSION 01 / SURFACE CLEARED</small><div class="complete-icon">✦</div><h1>Lớp vỏ đã lùi.<br>Lõi sáng đã lên.</h1><p>Bạn đã khai thác xong lục địa khoáng.</p><div class="result-grid"><div><small>DIỆN TÍCH</small><b>100.0%</b></div><div><small>THỜI GIAN</small><b id="result-time"></b></div><div><small>ĐÃ TINH LUYỆN</small><b id="result-refined"></b></div><div><small>ĐỘI MÁY</small><b id="result-fleet"></b></div></div><p id="pending-refine"></p><button id="continue-refining" class="primary">TIẾP TỤC TINH LUYỆN</button><button class="restart">CHƠI LẠI</button></dialog>`,
       );
     this.dialog = document.querySelector('#completion')!;
     document
@@ -32,7 +33,7 @@ export class CompletionModal {
         (e.target as HTMLElement).closest('.restart') &&
         confirm('Bắt đầu lại? Tiến trình hiện tại sẽ được xóa.')
       ) {
-        onRestart?.();
+        this.onRestart();
         localStorage.removeItem(SAVE_KEY);
         location.reload();
       }

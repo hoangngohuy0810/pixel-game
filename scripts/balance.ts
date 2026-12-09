@@ -6,7 +6,14 @@ const reports = [];
 for (const seed of seeds) {
   const { report } = playthrough(seed, true);
   reports.push(report);
-  console.log(JSON.stringify(report));
+  const { purchases, ...brief } = report;
+  console.log(
+    JSON.stringify({
+      ...brief,
+      purchaseCount: purchases.length,
+      firstUpgradeSeconds: purchases[0]?.time,
+    }),
+  );
 }
 await mkdir('artifacts', { recursive: true });
 await writeFile(

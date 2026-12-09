@@ -1,21 +1,27 @@
 import { MiningFrontier } from '../world/MiningFrontier.ts';
+import { MiningRoute } from '../world/MiningRoute.ts';
 import { EconomyManager } from './EconomyManager.ts';
 import { RefineryChamber } from '../station/RefineryChamber.ts';
 import { MacroLOD } from '../world/MacroLOD.ts';
-import { generateMap } from '../world/MapGenerator.ts';
-import { Tile, worldX, worldY } from '../world/PlanetGrid.ts';
+import { generateMap, generateLegacyMap } from '../world/MapGenerator.ts';
+import { Tile, worldX, worldY, type PlanetGrid, type MapLayout } from '../world/PlanetGrid.ts';
 import { Harvester } from '../entities/Harvester.ts';
 import { TargetBeacon } from '../entities/TargetBeacon.ts';
 import { OrbPool } from '../entities/OrbPool.ts';
 import { ParticlePool, WavePool } from '../entities/ParticlePool.ts';
 import { RawHopper } from './RawHopper.ts';
+import { NavigationGrid } from '../world/NavigationGrid.ts';
+import { technologyCosts } from './Technology.ts';
+export const SPECIAL_PICKUP_DELAY = 0.5;
 export class Simulation {
   readonly frontier = new MiningFrontier();
+  readonly route = new MiningRoute();
+  readonly navigation = new NavigationGrid();
   readonly economy = new EconomyManager();
   readonly milestones = new Uint8Array(3);
   fogRadius = 180;
-  seed = 68142;
-  grid = generateMap(68142, true);
+  seed: number;
+  grid: PlanetGrid;
   completedAt = 0;
   readonly harvesters = [new Harvester(0)];
   readonly beacon = new TargetBeacon();
@@ -38,6 +44,12 @@ export class Simulation {
   cores = 0;
   refined = 0;
   onEvent: (name: string, value: number) => void = () => {};
+  constructor(seed = 68142, layout: MapLayout = 'continent') {
+    this.seed = seed;
+    this.grid = layout === 'asteroid' ? generateLegacyMap(seed, true) : generateMap(seed, true);
+    this.harvesters[0].x = this.grid.stationX;
+    this.harvesters[0].y = this.grid.stationY;
+  }
   get pendingResources(): number {
     let n = this.orbs.count + this.hopper.count + this.refinery.count;
     for (const h of this.harvesters) n += h.count;
@@ -47,12 +59,15 @@ export class Simulation {
     let best = -1,
       score = Infinity,
       travel = Infinity;
-    const bx = this.beacon.active ? this.beacon.x : 0,
-      by = this.beacon.active ? this.beacon.y : 0;
-    this.frontier.ensure(this.grid);
+    const bx = this.beacon.active ? this.beacon.x : this.grid.stationX,
+      by = this.beacon.active ? this.beacon.y : this.grid.stationY;
+    if (this.beacon.active) this.route.ensure(this.grid, this.beacon);
+    const routeTarget = this.beacon.active ? this.route.target : -1;
+    if (routeTarget < 0)
+      this.frontier.ensure(this.grid, this.beacon.active ? this.route.destination : -1);
     for (let i = 0; i < 4096; i++) {
       if (
-        !this.frontier.boundary[i] ||
+        (routeTarget >= 0 ? i !== routeTarget : !this.frontier.boundary[i]) ||
         (this.grid.type[i] === Tile.HEAVY && h.capacity - h.load < 3)
       )
         continue;
@@ -81,6 +96,14 @@ export class Simulation {
     }
     return best;
   }
+  targetAllowed(i: number): boolean {
+    if (this.beacon.active) {
+      this.route.ensure(this.grid, this.beacon);
+      if (this.route.target >= 0) return i === this.route.target;
+      return this.frontier.has(this.grid, i, this.route.destination);
+    }
+    return this.frontier.has(this.grid, i);
+  }
   findOrb(h: Harvester): number {
     let best = -1,
       dist = Infinity;
@@ -89,7 +112,6 @@ export class Simulation {
     for (let i = 0; i < this.orbs.capacity; i++)
       if (this.orbs.active[i] && this.orbs.owner[i] === -1) {
         const type = this.orbs.type[i];
-        if (type === Tile.ZERO && !this.magnet) continue;
         if (h.capacity - h.load < (type === Tile.HEAVY ? 3 : 1)) continue;
         const dx = this.orbs.x[i] - bx,
           dy = this.orbs.y[i] - by,
@@ -107,16 +129,13 @@ export class Simulation {
     const x = worldX(i),
       y = worldY(i);
     this.debris.emit(x, y, type);
-    const orb = this.orbs.spawn(x, y, type, type === Tile.ZERO ? -1 : owner);
+    const orb = this.orbs.spawn(x, y, type, owner);
     this.onEvent('mine', type);
     if (owner >= 0) {
       const h = this.harvesters[owner];
       h.target = -1;
-      if (type === Tile.ZERO) h.state = 'IDLE';
-      else {
-        h.orb = orb;
-        h.state = 'PICKUP';
-      }
+      h.orb = orb;
+      h.state = 'PICKUP';
     }
     if (type === Tile.RESONANT) {
       this.waves.emit(x, y);
@@ -137,9 +156,15 @@ export class Simulation {
     const p = this.orbs;
     for (let i = 0; i < p.capacity; i++)
       if (p.active[i]) {
+        const previousAge = p.age[i];
         p.age[i] += dt;
+        const flightDt =
+          p.type[i] >= Tile.HEAVY
+            ? Math.max(0, dt - Math.max(0, SPECIAL_PICKUP_DELAY - previousAge))
+            : dt;
         const owner = p.owner[i];
         if (owner >= 0) {
+          if (flightDt <= 0) continue;
           const h = this.harvesters[owner],
             dx = h.x - p.x[i],
             dy = h.y - p.y[i],
@@ -148,13 +173,14 @@ export class Simulation {
             h.receive(p.type[i]);
             p.remove(i);
           } else {
-            const speed = Math.min(d, 90 * dt);
+            const speed = Math.min(d, 90 * flightDt);
             p.x[i] += (dx / d) * speed;
             p.y[i] += (dy / d) * speed;
           }
         } else if (owner === -2) {
-          const dx = -p.x[i],
-            dy = -p.y[i],
+          if (flightDt <= 0) continue;
+          const dx = this.grid.stationX - p.x[i],
+            dy = this.grid.stationY - p.y[i],
             d = Math.hypot(dx, dy);
           if (d < 3) {
             if (this.hopper.push(p.type[i])) {
@@ -162,7 +188,7 @@ export class Simulation {
               this.delivered++;
             }
           } else {
-            const speed = Math.min(d, 110 * dt);
+            const speed = Math.min(d, 110 * flightDt);
             p.x[i] += (dx / d) * speed;
             p.y[i] += (dy / d) * speed;
           }
@@ -174,13 +200,16 @@ export class Simulation {
   }
   unlockTech(id: number): boolean {
     if (id !== 0 && id !== 1) return false;
-    const cost = id === 0 ? 2 : 4;
+    const cost = this.techCost(id);
     if (this.cores < cost || (id === 0 ? this.magnet : this.relay)) return false;
     this.cores -= cost;
     if (id === 0) this.magnet = true;
     else this.relay = true;
     this.onEvent('upgrade', id);
     return true;
+  }
+  techCost(id: number): number {
+    return id === 0 || id === 1 ? technologyCosts(this.grid)[id] : Infinity;
   }
   cursor(x: number, y: number, dt: number): void {
     const p = this.orbs,
@@ -220,7 +249,7 @@ export class Simulation {
         }
         if (i === 1) this.returnMultiplier = 2;
         if (i === 2) this.superResonance = true;
-        this.waves.emit(0, 0);
+        this.waves.emit(this.grid.stationX, this.grid.stationY);
         this.onEvent('milestone', (i + 1) * 25);
       }
   }

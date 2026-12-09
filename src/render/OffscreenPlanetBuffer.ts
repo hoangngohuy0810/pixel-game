@@ -1,73 +1,81 @@
-import { PlanetGrid, SIZE, TILE } from '../world/PlanetGrid.ts';
-const PALETTES = [
-  ['#090a0f', '#090a0f', '#090a0f'],
-  ['#956237', '#a5713d', '#af7a43'],
-  ['#465c6c', '#526b79', '#607886'],
-  ['#694495', '#7951ae', '#8961bf'],
-  ['#318c9f', '#3eabc2', '#53becb'],
-  ['#a8812f', '#c89c38', '#d9ad47'],
+import { PlanetGrid, SIZE, TILE, CELLS } from '../world/PlanetGrid.ts';
+
+export const BUFFER_SCALE = 2;
+export const TILE_GAP = 1;
+export const SURFACE_COLOR = '#3c5969';
+export const MINERAL_COLORS = [
+  SURFACE_COLOR,
+  '#ffffff',
+  '#ffffff',
+  '#bd91ff',
+  '#7cffff',
+  '#ffd166',
 ];
+export function surfaceColor(
+  grid: PlanetGrid,
+  i: number,
+  time: number,
+  reducedMotion = false,
+  active = false,
+): string {
+  if (!active || !grid.revealed[i] || (!reducedMotion && Math.floor(time * 4) % 2 !== 0))
+    return SURFACE_COLOR;
+  return MINERAL_COLORS[grid.type[i]];
+}
+
 export class OffscreenPlanetBuffer {
   readonly canvas: OffscreenCanvas;
   readonly ctx: OffscreenCanvasRenderingContext2D;
   updated = 0;
+  private pulse = -1;
+  private readonly active = new Uint8Array(CELLS);
+  private readonly nextActive = new Uint8Array(CELLS);
   constructor() {
-    this.canvas = new OffscreenCanvas(SIZE * TILE, SIZE * TILE);
+    this.canvas = new OffscreenCanvas(SIZE * TILE * BUFFER_SCALE, SIZE * TILE * BUFFER_SCALE);
     const ctx = this.canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D is required');
     this.ctx = ctx;
     ctx.imageSmoothingEnabled = false;
   }
-  flush(grid: PlanetGrid): void {
-    const c = this.ctx;
+  flush(grid: PlanetGrid, time = 0, reducedMotion = false, targets: Iterable<number> = []): void {
+    this.nextActive.fill(0);
+    for (const i of targets) if (i >= 0 && i < CELLS && grid.type[i]) this.nextActive[i] = 1;
+    for (let i = 0; i < CELLS; i++) if (this.nextActive[i] !== this.active[i]) grid.dirty[i] = 1;
+    this.active.set(this.nextActive);
+    const pulse = reducedMotion ? 0 : Math.floor(time * 4) % 2;
+    if (pulse !== this.pulse) {
+      this.pulse = pulse;
+      for (let i = 0; i < grid.type.length; i++)
+        if (grid.type[i] && this.active[i]) grid.dirty[i] = 1;
+    }
     this.updated = 0;
     for (let i = 0; i < grid.type.length; i++) {
       if (!grid.dirty[i]) continue;
       grid.dirty[i] = 0;
       this.updated++;
-      const col = i % 64,
-        row = Math.floor(i / 64),
-        x = col * TILE,
-        y = row * TILE,
-        type = grid.type[i];
-      c.clearRect(x, y, TILE, TILE);
-      if (!type) continue;
-      const block = ((col >> 1) * 71 + (row >> 1) * 113) % 13,
-        shade = block < 3 ? 0 : block > 9 ? 2 : 1;
-      c.fillStyle = PALETTES[type][shade];
-      c.fillRect(x, y, TILE, TILE);
-      const hash = ((i * 1103515245) >>> 16) % 17;
-      if (hash < 4) {
-        c.fillStyle = '#ffffff0c';
-        c.fillRect(x + 1, y + 1, 4, 2);
-      }
-      if (hash > 12) {
-        c.fillStyle = '#00000014';
-        c.fillRect(x + 3, y + 4, 4, 3);
-      }
-      if (row === 0 || !grid.type[i - 64]) {
-        c.fillStyle = '#d4e3e530';
-        c.fillRect(x, y, TILE, 1);
-      }
-      if (row === 63 || !grid.type[i + 64]) {
-        c.fillStyle = '#00000055';
-        c.fillRect(x, y + 6, TILE, 2);
-      }
-      if (col === 0 || !grid.type[i - 1]) {
-        c.fillStyle = '#cfe1e41c';
-        c.fillRect(x, y, 1, TILE);
-      }
-      if (grid.hp[i] < grid.maxHp[i]) {
-        c.fillStyle = '#111421';
-        c.fillRect(x + 3, y + 1, 1, 3);
-        c.fillRect(x + 4, y + 4, 2, 1);
-        if (grid.hp[i] < grid.maxHp[i] * 0.5) c.fillRect(x + 2, y + 5, 1, 3);
-      }
-      if (type >= 3) {
-        c.fillStyle = type === 3 ? '#b891ed' : type === 4 ? '#a7ffff' : '#fff0ad';
-        c.fillRect(x + 2, y + 2, 3, 3);
-        c.fillStyle = type === 3 ? '#e3c3ff' : type === 4 ? '#e0ffff' : '#ffffff';
-        c.fillRect(x + 2, y + 2, 2, 1);
+      const pitch = TILE * BUFFER_SCALE;
+      const x = (i % SIZE) * pitch;
+      const y = Math.floor(i / SIZE) * pitch;
+      this.ctx.clearRect(x, y, pitch, pitch);
+      if (!grid.type[i]) continue;
+      const inset = (TILE_GAP * BUFFER_SCALE) / 2;
+      this.ctx.strokeStyle =
+        grid.revealed[i] && grid.type[i] >= 3 ? MINERAL_COLORS[grid.type[i]] : SURFACE_COLOR;
+      this.ctx.lineWidth = 1;
+      this.ctx.strokeRect(
+        x + inset + 0.5,
+        y + inset + 0.5,
+        pitch - 2 * inset - 1,
+        pitch - 2 * inset - 1,
+      );
+      if (this.active[i] && grid.revealed[i] && (reducedMotion || Math.floor(time * 4) % 2 === 0)) {
+        this.ctx.fillStyle = MINERAL_COLORS[grid.type[i]];
+        this.ctx.fillRect(
+          x + inset + 1,
+          y + inset + 1,
+          pitch - 2 * inset - 2,
+          pitch - 2 * inset - 2,
+        );
       }
     }
   }
