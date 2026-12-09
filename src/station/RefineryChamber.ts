@@ -106,7 +106,7 @@ export class RefineryChamber {
       if (this.combo % 10 === 0) {
         sim.overload = 15;
         sim.onEvent('overload', this.combo);
-        sim.waves.emit(0, 0);
+        sim.waves.emit(sim.grid.stationX, sim.grid.stationY);
       }
     }
     sim.onEvent('crystal', manual ? this.combo : 0);

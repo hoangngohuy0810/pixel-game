@@ -13,7 +13,7 @@ test('initial refinery never feeds or cracks by itself; unrelated upgrades do no
   assert.equal(s.refinery.count, 0);
   assert.equal(s.dust, 0);
   assert.equal(s.refinery.autoRate, 0);
-  s.dust = 10;
+  s.dust = s.economy.cost(0);
   assert(s.economy.buy(s, 0));
   assert.equal(s.refinery.autoRate, 0);
   assert.equal(s.refinery.loadBatch(s), 1);

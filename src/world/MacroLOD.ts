@@ -26,7 +26,14 @@ export class MacroLOD {
             if (!sim.grid.type[i]) removed++;
             else if (sim.grid.type[i] <= 2) ordinary++;
           }
-        if (initial && ordinary && removed / initial > threshold) this.fading[b] = 0.001;
+        if (initial && ordinary && removed / initial > threshold) {
+          this.fading[b] = 0.001;
+          for (let oy = 0; oy < 4; oy++)
+            for (let ox = 0; ox < 4; ox++) {
+              const i = (y + oy) * 64 + x + ox;
+              if (sim.grid.type[i] <= 2) sim.grid.reveal(i);
+            }
+        }
       }
     }
     for (let b = 0; b < 256; b++)

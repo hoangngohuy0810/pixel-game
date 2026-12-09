@@ -1,5 +1,6 @@
 import { chromium } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { seedGame } from './browser-fixture.mjs';
 await mkdir('artifacts', { recursive: true });
 let browser;
 try {
@@ -12,6 +13,7 @@ const page = await browser.newPage({
   deviceScaleFactor: 1,
 });
 const errors = [];
+await seedGame(page);
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => {
   if (m.type() === 'error') errors.push(m.text());
@@ -19,15 +21,43 @@ page.on('console', (m) => {
 const phase = Number(process.argv[2] || 1);
 await page.goto(process.env.TEST_URL || 'http://127.0.0.1:5173', { waitUntil: 'networkidle' });
 if (phase >= 2) {
-  await page.mouse.click(800, 450);
-  await page.waitForTimeout(100);
+  const flag = await page.evaluate(() => {
+    const { sim, renderer } = window.__core;
+    const c = renderer.camera;
+    for (let i = 0; i < 4096; i++) {
+      if (!sim.grid.type[i]) continue;
+      const p = c.worldToScreen(((i % 64) - 32) * 8 + 4, (Math.floor(i / 64) - 32) * 8 + 4);
+      if (
+        p.x > c.left + 30 &&
+        p.x < c.left + c.width - 30 &&
+        p.y > c.top + 30 &&
+        p.y < c.top + c.height - 60
+      )
+        return p;
+    }
+    throw new Error('No visible terrain to place a beacon');
+  });
+  await page.mouse.click(flag.x, flag.y, { button: 'right' });
+  await page.waitForFunction(() => {
+    const { sim } = window.__core;
+    const machine = sim.harvesters[0];
+    return (
+      sim.beacon.active &&
+      machine.targetBeaconRevision === sim.beacon.revision &&
+      machine.target >= 0
+    );
+  });
   const directed = await page.evaluate(() => {
     const { sim } = window.__core,
       i = sim.harvesters[0].target;
-    return { x: ((i % 64) - 32) * 8 + 4, y: (Math.floor(i / 64) - 32) * 8 + 4 };
+    return {
+      target: i,
+      connected: sim.targetAllowed(i),
+      routeTarget: sim.route.target,
+    };
   });
-  if (directed.x <= 0 || Math.hypot(directed.x, directed.y) >= 40)
-    throw new Error('Beacon jumped to outer rim: ' + JSON.stringify(directed));
+  if (!directed.connected || directed.target !== directed.routeTarget)
+    throw new Error('Beacon skipped the landing-side frontier: ' + JSON.stringify(directed));
   const state = await page.evaluate(() => {
     const { sim } = window.__core;
     for (let n = 0; n < 7200 && sim.harvesters[0].state !== 'WAITING'; n++) {
@@ -57,17 +87,17 @@ if (phase >= 3) {
   if (after.z < 3 || Math.abs(after.p.x - before.x) > 0.01 || Math.abs(after.p.y - before.y) > 0.01)
     throw new Error('Cursor zoom failed');
   const old = await page.evaluate(() => window.__core.renderer.camera.x);
-  await page.mouse.down({ button: 'middle' });
+  await page.mouse.down({ button: 'left' });
   await page.mouse.move(950, 500, { steps: 8 });
-  await page.mouse.up({ button: 'middle' });
+  await page.mouse.up({ button: 'left' });
   await page.waitForTimeout(300);
   if ((await page.evaluate(() => window.__core.renderer.camera.x)) === old)
     throw new Error('Pan failed');
   await page.mouse.wheel(0, 1600);
   await page.waitForTimeout(900);
   const z = await page.evaluate(() => window.__core.renderer.camera.zoom);
-  if (z < 0.8 || z > 1.5) throw new Error('Macro zoom range failed');
-  console.log('Phase 3 browser: cursor zoom, middle pan, macro zoom passed');
+  if (z < 0.1 || z > 1.5) throw new Error('Macro zoom range failed');
+  console.log('Phase 3 browser: cursor zoom, left pan, macro zoom passed');
 }
 if (phase >= 4) {
   await page.keyboard.press('Space');

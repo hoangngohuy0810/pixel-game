@@ -2,7 +2,7 @@ import { snapshot, restore } from '../src/core/SaveManager.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Simulation } from '../src/core/Simulation.ts';
-import { generateMap } from '../src/world/MapGenerator.ts';
+import { generateLegacyMap as generateMap } from '../src/world/MapGenerator.ts';
 import { SIZE, worldX, worldY } from '../src/world/PlanetGrid.ts';
 
 test('beacon near any outer rim starts at the station frontier in that direction', () => {
@@ -12,7 +12,7 @@ test('beacon near any outer rim starts at the station frontier in that direction
     [0, 250],
     [0, -250],
   ]) {
-    const s = new Simulation(),
+    const s = new Simulation(68142, 'asteroid'),
       h = s.harvesters[0];
     s.beacon.set(x, y);
     const i = s.findTarget(h),
@@ -26,7 +26,7 @@ test('beacon near any outer rim starts at the station frontier in that direction
 });
 
 test('isolated old excavation does not attract mining; cached frontier advances after a tile breaks', () => {
-  const s = new Simulation(),
+  const s = new Simulation(68142, 'asteroid'),
     h = s.harvesters[0];
   s.grid = generateMap(68142, false);
   s.beacon.set(240, 4);
@@ -46,7 +46,7 @@ test('isolated old excavation does not attract mining; cached frontier advances 
 });
 
 test('a tunnel reaching the rim does not flood the frontier through outside space', () => {
-  const s = new Simulation();
+  const s = new Simulation(68142, 'asteroid');
   s.grid = generateMap(68142, false);
   for (let x = 35; x < SIZE; x++) s.grid.damage(32 * SIZE + x, 255);
   assert(s.frontier.has(s.grid, 31 * SIZE + 63), 'Tunnel edge remains mineable');
@@ -58,7 +58,7 @@ test('a tunnel reaching the rim does not flood the frontier through outside spac
 
 test('loaded ships retarget obsolete outer-rim orders immediately without losing existing cargo', () => {
   for (const state of ['MOVING_TO_TILE', 'MINING'] as const) {
-    const s = new Simulation(),
+    const s = new Simulation(68142, 'asteroid'),
       h = s.harvesters[0];
     s.grid = generateMap(68142, false);
     s.beacon.set(250, 0);
@@ -82,7 +82,7 @@ test('loaded ships retarget obsolete outer-rim orders immediately without losing
 });
 
 test('moving the beacon redirects an active dig to the opposite station-side edge', () => {
-  const s = new Simulation(),
+  const s = new Simulation(68142, 'asteroid'),
     h = s.harvesters[0];
   s.beacon.set(250, 4);
   h.update(s, 1 / 60);
@@ -95,7 +95,7 @@ test('moving the beacon redirects an active dig to the opposite station-side edg
 });
 
 test('legacy save preserves progress and redirects an outer-rim mining order on the first tick', () => {
-  const s = new Simulation(),
+  const s = new Simulation(68142, 'asteroid'),
     h = s.harvesters[0],
     outer = 32 * SIZE;
   s.beacon.set(-250, 4);

@@ -56,6 +56,7 @@ button.primary:hover {
   background: #18445c;
 }
 #world {
+  cursor: grab;
   position: fixed;
   inset: 0;
   display: block;
@@ -63,6 +64,9 @@ button.primary:hover {
   height: 100%;
   image-rendering: pixelated;
   touch-action: none;
+}
+#world.panning {
+  cursor: grabbing;
 }
 header,
 footer {

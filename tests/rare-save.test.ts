@@ -43,11 +43,12 @@ test('phase 6: heavy capacity gate and half-speed laden return; resonance damage
   s.harvesters[0].capacity = 4;
   assert.equal(s.findTarget(s.harvesters[0]), i);
   const h = s.harvesters[0];
-  h.x = 100;
+  h.x = s.grid.stationX + 100;
+  h.y = s.grid.stationY;
   h.receive(3);
   h.state = 'RETURNING';
   h.update(s, 0.1);
-  assert.equal(h.x, 92);
+  assert.equal(h.x, s.grid.stationX + 92);
   s.grid = new PlanetGrid();
   const center = 32 * 64 + 32;
   for (let oy = -1; oy <= 1; oy++)
@@ -65,7 +66,7 @@ test('phase 6: Zero-G requires manual cursor or unlocked magnet, respects full h
   s.cursor(70, 80, 0);
   assert.equal(s.orbs.owner[i], -2);
   for (let n = 0; n < 5; n++) s.hopper.push(1);
-  for (let n = 0; n < 120; n++) s.updateOrbs(1 / 60);
+  for (let n = 0; n < 300; n++) s.updateOrbs(1 / 60);
   assert(s.orbs.active[i]);
   assert.equal(s.hopper.count, 5);
   s.hopper.shift();
@@ -73,7 +74,7 @@ test('phase 6: Zero-G requires manual cursor or unlocked magnet, respects full h
   assert.equal(s.orbs.count, 0);
   assert.equal(s.hopper.count, 5);
   assert.equal(s.unlockTech(0), false);
-  s.cores = 6;
+  s.cores = s.techCost(0) + s.techCost(1);
   assert(s.unlockTech(0));
   assert(s.unlockTech(1));
   assert.equal(s.cores, 0);
@@ -96,7 +97,7 @@ test('phase 6: save roundtrip preserves entire physical resource pipeline and de
   assert.deepEqual(snapshot(r), snapshot(s));
   assert.equal(restore('{bad'), null);
   const bad = JSON.parse(json);
-  bad.grid[1][32 * 64 + 32] = 3;
+  bad.grid[1][0] = 3;
   assert.equal(restore(JSON.stringify(bad)), null);
   bad.version = 999;
   assert.equal(restore(JSON.stringify(bad)), null);

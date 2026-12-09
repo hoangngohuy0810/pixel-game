@@ -1,9 +1,9 @@
 import { BENCH_X, BENCH_Y } from '../station/RefineryChamber.ts';
 import { Simulation } from './Simulation.ts';
-import { generateMap } from '../world/MapGenerator.ts';
+import { generateMap, generateLegacyMap } from '../world/MapGenerator.ts';
 import { UPGRADE } from './EconomyManager.ts';
 import type { HarvesterState } from '../entities/Harvester.ts';
-export const SAVE_KEY = 'crust-core-mvp-v1';
+export const SAVE_KEY = 'crust-core-continent-v3';
 export function snapshot(s: Simulation) {
   const orbs: number[][] = [];
   for (let i = 0; i < s.orbs.capacity; i++)
@@ -13,7 +13,9 @@ export function snapshot(s: Simulation) {
     hopper: number[] = [];
   for (let i = 0; i < s.hopper.count; i++) hopper.push(s.hopper.items[(s.hopper.head + i) % 150]);
   return {
-    version: 2,
+    version: 5,
+    mapLayout: s.grid.layout,
+    revealed: Array.from(s.grid.revealed),
     seed: s.seed,
     time: s.time,
     dust: s.dust,
@@ -83,14 +85,20 @@ export function restore(json: string): Simulation | null {
     if (json.length > 1000000) return null;
     const d = JSON.parse(json) as ReturnType<typeof snapshot>;
     if (
-      (d.version !== 1 && d.version !== 2) ||
+      (d.version !== 1 &&
+        d.version !== 2 &&
+        d.version !== 3 &&
+        d.version !== 4 &&
+        d.version !== 5) ||
       typeof d.magnet !== 'boolean' ||
       typeof d.relay !== 'boolean'
     )
       return null;
+    if (d.version >= 3 && d.mapLayout !== 'continent' && d.mapLayout !== 'asteroid') return null;
     const s = new Simulation();
     s.seed = number(d.seed, 0, 4294967295, true);
-    s.grid = generateMap(s.seed, true);
+    s.grid =
+      d.mapLayout === 'continent' ? generateMap(s.seed, true) : generateLegacyMap(s.seed, true);
     s.time = number(d.time, 0, 1e9);
     s.dust = number(d.dust, 0, 1e12);
     s.cores = number(d.cores, 0, 1e9, true);
@@ -102,6 +110,7 @@ export function restore(json: string): Simulation | null {
     s.relay = d.relay;
     array(d.grid[0], 4096, 0, 5, true);
     array(d.grid[1], 4096, 0, 80, true);
+    if (d.version >= 3) s.grid.revealed.set(array(d.revealed, 4096, 0, 1, true));
     s.grid.remaining = 0;
     for (let i = 0; i < 4096; i++) {
       const t = d.grid[0][i],
@@ -114,11 +123,18 @@ export function restore(json: string): Simulation | null {
         return null;
       s.grid.type[i] = t;
       s.grid.hp[i] = hp;
+      if (d.version < 3 && t && hp < s.grid.maxHp[i]) s.grid.revealed[i] = 1;
       s.grid.dirty[i] = 1;
       if (t) s.grid.remaining++;
     }
     s.economy.levels.set(array(d.levels, 8, 0, 15, true));
     for (const u of UPGRADE) if (s.economy.levels[u.id] > u.max) return null;
+    if (s.economy.levels[6] > (d.version < 5 ? 8 : 0)) return null;
+    if (d.version < 5) {
+      for (let level = 0; level < s.economy.levels[6]; level++)
+        s.dust += Math.ceil(18 * Math.pow(1.35, level));
+      s.economy.levels[6] = 0;
+    }
     s.milestones.set(array(d.flags, 3, 0, 1, true));
     for (let i = 0; i < 3; i++)
       if (s.milestones[i] && s.grid.progress < (i + 1) * 0.25) return null;
@@ -146,6 +162,8 @@ export function restore(json: string): Simulation | null {
         h = s.harvesters[i];
       h.x = number(a.x, -1024, 1024);
       h.y = number(a.y, -1024, 1024);
+      if (d.version < 4 && s.grid.layout === 'continent' && Math.hypot(h.x + 212, h.y - 180) < 32)
+        h.y += s.grid.stationY - 180;
       h.angle = number(a.angle, -10, 10);
       if (!states.includes(a.state) || !Array.isArray(a.cargo) || a.cargo.length > 20) return null;
       h.state = a.state;
@@ -190,7 +208,7 @@ export function restore(json: string): Simulation | null {
         return null;
     s.orbs.cursor = number(d.orbCursor, 0, 4095, true);
     s.cursorBank = number(d.cursorBank, 0, 1);
-    s.zoom = number(d.zoom, 0.8, 6);
+    s.zoom = number(d.zoom, 0.1, 6);
     s.macro.timer = number(d.macro.timer, 0, 0.3);
     s.macro.cleaned = number(d.macro.cleaned, 0, s.grid.total, true);
     s.macro.fading.set(array(d.macro.fading, 256, 0, 0.4));

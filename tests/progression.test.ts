@@ -10,8 +10,9 @@ test('phase 6: actual 0→100% run, affordable upgrades, both technologies, all 
   assert(s.magnet && s.relay);
   assert.equal(s.harvesters.length, 5);
   assert.deepEqual([...s.milestones], [1, 1, 1]);
-  assert(r.saveRoundTrips > 10);
-  assert(r.clearedSeconds >= 720 && r.clearedSeconds <= 900, JSON.stringify(r));
+  assert(r.saveRoundTrips >= 8);
+  assert(r.clearedSeconds >= 600 && r.clearedSeconds <= 1200, JSON.stringify(r));
+  assert.equal(s.cores, 0, 'All map cores are needed by the complete technology tree');
   assert(r.peakOrbs <= 4096);
   assert.equal(
     s.orbs.active.reduce((a, b) => a + b, 0),

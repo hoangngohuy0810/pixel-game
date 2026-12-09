@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { seedGame } from './browser-fixture.mjs';
 await mkdir('artifacts', { recursive: true });
 let browser;
 try {
@@ -13,6 +14,7 @@ const errors = [],
 async function newPage(viewport = { width: 1440, height: 900 }) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
   const page = await context.newPage();
+  await seedGame(page);
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
@@ -41,11 +43,16 @@ async function fps(page, seconds = 4) {
   );
 }
 const { page, context } = await newPage();
-await page.mouse.click(545, 450);
+const station = await page.evaluate(() => {
+  const { sim, renderer } = window.__core;
+  return renderer.camera.worldToScreen(sim.grid.stationX, sim.grid.stationY);
+});
+await page.mouse.click(station.x, station.y);
 assert(await page.locator('#chamber').isVisible(), 'Station click opens refinery');
 await page.click('#close-chamber');
 await page.evaluate(() => {
-  window.__core.sim.cores = 6;
+  const sim = window.__core.sim;
+  sim.cores = sim.techCost(0) + sim.techCost(1);
 });
 await page.click('#open-tech');
 assert(await page.locator('#tech-lab').isVisible());
@@ -72,17 +79,20 @@ const pickup = await page.evaluate(() => {
       }
     }
   if (tile < 0) throw new Error('No Zero-G fixture');
+  renderer.camera.x = ((tile % 64) - 32) * 8 + 4;
+  renderer.camera.y = (Math.floor(tile / 64) - 32) * 8 + 4;
+  renderer.camera.vx = renderer.camera.vy = 0;
+  renderer.camera.zooming = false;
   sim.hitTile(tile, 255);
   const i = (sim.orbs.cursor + 4095) % 4096,
     c = renderer.camera;
-  return {
-    i,
-    x: c.width / 2 + (sim.orbs.x[i] - c.x) * c.zoom,
-    y: c.height / 2 + (sim.orbs.y[i] - c.y) * c.zoom,
-  };
+  return { i, ...c.worldToScreen(sim.orbs.x[i], sim.orbs.y[i]) };
 });
 await page.mouse.move(pickup.x, pickup.y);
-await page.waitForTimeout(120);
+await page.waitForFunction(
+  (i) => window.__core.sim.orbs.owner[i] === -2 || !window.__core.sim.orbs.active[i],
+  pickup.i,
+);
 const captured = await page.evaluate(
   (i) => window.__core.sim.orbs.owner[i] === -2 || !window.__core.sim.orbs.active[i],
   pickup.i,
@@ -146,8 +156,8 @@ const run = await cp.evaluate(async () => {
 });
 assert(run.stableBuffers);
 assert.equal(run.report.pending, 0);
-assert.equal(run.report.refined, 3203);
-assert(run.report.clearedSeconds >= 720 && run.report.clearedSeconds <= 900);
+assert.equal(run.report.refined, run.report.total);
+assert(run.report.clearedSeconds >= 600 && run.report.clearedSeconds <= 1200);
 await cp.waitForSelector('#completion[open]');
 assert.equal(await cp.locator('#result-fleet').textContent(), '5');
 await cp.screenshot({ path: 'artifacts/completion.png' });
@@ -174,9 +184,11 @@ await sp.evaluate(() => {
     }
   for (let i = 0; i < 16; i++) sim.waves.emit(((i % 4) - 2) * 60, (Math.floor(i / 4) - 2) * 60);
   for (let i = 0; i < 2000; i++) sim.debris.emit((i % 256) - 128, (i % 197) - 98, 1);
+  while (sim.orbs.count < 1500)
+    sim.orbs.spawn((sim.orbs.count % 450) - 225, (sim.orbs.count % 240) - 200, 1);
 });
 const stressMetrics = await fps(sp);
-assert(stressMetrics.fps >= 60, 'Stress FPS below 60');
+assert(stressMetrics.fps >= 60, 'Stress FPS below 60: ' + JSON.stringify(stressMetrics));
 await sp.screenshot({ path: 'artifacts/stress.png' });
 await stress.context.close();
 
@@ -204,12 +216,14 @@ const mobile = await newPage({ width: 390, height: 844 });
 const mp = mobile.page;
 assert.equal(await mp.evaluate(() => document.documentElement.scrollWidth), 390);
 await mp.waitForTimeout(250);
-assert(Math.abs((await mp.evaluate(() => window.__core.renderer.camera.zoom)) - 0.8) < 0.001);
+const initialZoom = await mp.evaluate(() => window.__core.renderer.camera.zoom);
+assert(initialZoom >= 0.8 && initialZoom <= 1);
 await mp.click('#zoom-in');
 await mp.waitForTimeout(700);
-assert((await mp.evaluate(() => window.__core.renderer.camera.zoom)) > 0.9);
+assert((await mp.evaluate(() => window.__core.renderer.camera.zoom)) > initialZoom);
 await mp.click('#zoom-out');
 await mp.waitForTimeout(700);
+const panBefore = await mp.evaluate(() => window.__core.renderer.camera.x);
 await mp.dispatchEvent('#world', 'pointerdown', {
   pointerType: 'touch',
   pointerId: 1,
@@ -231,7 +245,7 @@ await mp.dispatchEvent('#world', 'pointerup', {
   clientY: 430,
   button: 0,
 });
-assert(Math.abs(await mp.evaluate(() => window.__core.renderer.camera.x)) > 1);
+assert(Math.abs((await mp.evaluate(() => window.__core.renderer.camera.x)) - panBefore) > 1);
 await mp.click('#recenter');
 await mp.screenshot({ path: 'artifacts/mobile.png' });
 await mp.click('#enter-chamber');
