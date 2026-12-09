@@ -193,7 +193,7 @@ footer {
   gap: 22px;
 }
 kbd {
-  font: 9px inherit;
+  font-size: 9px;
   color: var(--muted);
   background: #111d28;
   border: 1px solid #2b475a;

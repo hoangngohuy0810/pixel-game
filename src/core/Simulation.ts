@@ -193,7 +193,7 @@ export class Simulation {
             p.y[i] += (dy / d) * speed;
           }
         } else if (p.type[i] === Tile.ZERO) {
-          p.x[i] += Math.sin(i * 2.4) * dt * 0.6;
+          p.x[i] += Math.sin(p.age[i] + i * 2.4) * dt * 0.6;
           if (p.y[i] > -310) p.y[i] -= dt * 2;
         }
       }

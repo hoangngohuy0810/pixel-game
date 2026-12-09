@@ -102,3 +102,30 @@ test('phase 6: save roundtrip preserves entire physical resource pipeline and de
   bad.version = 999;
   assert.equal(restore(JSON.stringify(bad)), null);
 });
+test('regression: zoomed-in macro timer, float dust clamping, and Zero-G horizontal drift stay valid across save/restore', () => {
+  const s = new Simulation();
+  s.zoom = 2.5;
+  for (let n = 0; n < 60; n++) s.update(1 / 60);
+  assert.equal(s.macro.timer, 0);
+  const restoredZoom = restore(JSON.stringify(snapshot(s)));
+  assert(restoredZoom);
+  assert.equal(restoredZoom.zoom, 2.5);
+
+  const s2 = new Simulation();
+  s2.dust = s2.economy.cost(0) - 1e-12;
+  assert.equal(s2.economy.buy(s2, 0), true);
+  assert.equal(s2.dust, 0);
+  assert(restore(JSON.stringify(snapshot(s2))));
+
+  const s3 = new Simulation();
+  const zeroTile = s3.grid.type.indexOf(4);
+  assert(zeroTile >= 0);
+  s3.hitTile(zeroTile, 255);
+  const idx = s3.orbs.active.indexOf(1);
+  assert(idx >= 0);
+  const startX = s3.orbs.x[idx];
+  for (let n = 0; n < 2000; n++) s3.updateOrbs(1);
+  assert(Math.abs(s3.orbs.x[idx] - startX) < 2);
+  assert.equal(s3.orbs.y[idx], -310);
+  assert(restore(JSON.stringify(snapshot(s3))));
+});

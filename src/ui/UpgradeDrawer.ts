@@ -62,7 +62,7 @@ export class UpgradeDrawer {
       const id = Number(b.dataset.upgrade),
         u = upgradeById(id)!,
         max = e.levels[id] >= u.max;
-      b.disabled = max || s.dust < e.cost(id);
+      b.disabled = max || s.dust + 1e-8 < e.cost(id);
       b.classList.toggle('maxed', max);
       const level = b.querySelector('.upgrade-level')!,
         label = 'CẤP ' + e.levels[id] + ' / ' + u.max;

@@ -12,7 +12,8 @@ import { UpgradeDrawer } from './ui/UpgradeDrawer.ts';
 import { FleetPanel } from './ui/FleetPanel.ts';
 import { TechLabModal } from './ui/TechLabModal.ts';
 import { CompletionModal, formatTime } from './ui/CompletionModal.ts';
-const sim = loadGame() ?? new Simulation(crypto.getRandomValues(new Uint32Array(1))[0]);
+const loaded = loadGame();
+const sim = loaded ?? new Simulation(crypto.getRandomValues(new Uint32Array(1))[0]);
 const renderer = new MainCanvasRenderer(document.querySelector<HTMLCanvasElement>('#world')!),
   audio = new Synth();
 document.querySelector('#app')!.innerHTML = `
@@ -106,7 +107,7 @@ function locateMachine(machine: Harvester): void {
 }
 fleet.onLocate = locateMachine;
 layout();
-renderer.fitMap(sim.grid);
+renderer.fitMap(sim.grid, loaded ? sim.zoom : undefined);
 function setScreen(station: boolean): void {
   if (view.open === station) return;
   if (station) {
@@ -334,12 +335,12 @@ function frame(now: number): void {
     raw.textContent = sim.hopper.count + ' / ' + sim.hopper.capacity;
     rawFill.style.width = (sim.hopper.count / sim.hopper.capacity) * 100 + '%';
     rawFill.parentElement!.classList.toggle('full', sim.hopper.count / sim.hopper.capacity >= 0.9);
-    dust.textContent = Math.floor(sim.dust).toLocaleString('vi');
+    dust.textContent = Math.floor(sim.dust + 1e-8).toLocaleString('vi');
     cores.textContent = String(sim.cores);
     zoom.textContent = renderer.camera.zoom.toFixed(2) + '×';
     table.textContent = sim.refinery.count + ' / 6 GEODE';
     el('station-stock').textContent = sim.hopper.count + ' / ' + sim.hopper.capacity;
-    el('station-dust').textContent = Math.floor(sim.dust).toLocaleString('vi');
+    el('station-dust').textContent = Math.floor(sim.dust + 1e-8).toLocaleString('vi');
     el('station-cores').textContent = String(sim.cores);
     el('bench-combo').textContent =
       'COMBO ' +
