@@ -1,7 +1,10 @@
 import type { Simulation } from '../core/Simulation.ts';
 import { BenchProjection } from './BenchProjection.ts';
 import { createStationArtwork, polygon } from './StationArtwork.ts';
-import { GeodeArtwork, CORE_COLORS } from './GeodeArtwork.ts';
+import { drawMiningHammer } from './MiningHammer.ts';
+import { RefineryFeedback } from './RefineryFeedback.ts';
+import { VALUE } from '../world/PlanetGrid.ts';
+import { GeodeArtwork } from './GeodeArtwork.ts';
 
 export class RefineryView {
   readonly canvas: HTMLCanvasElement;
@@ -11,12 +14,15 @@ export class RefineryView {
   readonly minerals = new GeodeArtwork();
   readonly planet: CanvasImageSource | undefined;
   private background: OffscreenCanvas;
+  readonly feedback = new RefineryFeedback();
+  private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   open = false;
   pointer = false;
   lastX = -1;
   lastY = -1;
   hoverX = -1;
   hoverY = -1;
+  private manualContact = { x: 240, y: 290 };
   constructor(canvas: HTMLCanvasElement, sim: Simulation, planet?: CanvasImageSource) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d')!;
@@ -46,7 +52,8 @@ export class RefineryView {
       this.lastY = p.y;
       canvas.setPointerCapture(e.pointerId);
       const i = this.nearestOre(p.x, p.y);
-      if (i >= 0) sim.refinery.strike(sim, i);
+      if (i >= 0 && sim.refinery.strike(sim, i))
+        this.manualContact = { x: sim.refinery.impactX, y: sim.refinery.impactY };
     });
     canvas.addEventListener('pointermove', (e) => {
       const p = point(e);
@@ -54,13 +61,14 @@ export class RefineryView {
       this.hoverY = p.y;
       if (this.pointer && this.lastX >= 0) {
         const a = this.projection;
-        sim.refinery.swipe(
+        const hits = sim.refinery.swipe(
           sim,
           a.unprojectX(this.lastX, this.lastY),
           a.unprojectY(this.lastY),
           a.unprojectX(p.x, p.y),
           a.unprojectY(p.y),
         );
+        if (hits) this.manualContact = { x: sim.refinery.impactX, y: sim.refinery.impactY };
       }
       this.lastX = p.x;
       this.lastY = p.y;
@@ -210,97 +218,65 @@ export class RefineryView {
       c.globalAlpha = 1;
     }
   }
-  private glove(x: number, y: number, left: boolean): void {
-    const c = this.ctx;
-    c.save();
-    c.translate(Math.round(x), Math.round(y));
-    if (left) c.scale(-1, 1);
-    polygon(c, [-24, 15, -21, -8, -10, -19, 7, -18, 18, -10, 22, 7, 10, 21, -13, 23], '#3c3b31');
-    polygon(c, [-20, 12, -18, -7, -8, -15, 6, -14, 14, -7, 18, 7, 8, 17, -12, 19], '#a79e7d');
-    polygon(c, [-18, -7, -8, -15, 6, -14, 10, -7, -2, 0, -16, 3], '#d1c4a1');
-    polygon(c, [3, -4, 13, -8, 18, 1, 14, 10, 5, 9], '#bdb08d');
-    c.fillStyle = '#6a725e';
-    c.fillRect(-17, 7, 23, 3);
-    c.fillRect(-11, -12, 2, 11);
-    c.fillRect(-4, -14, 2, 10);
-    c.fillRect(3, -13, 2, 8);
-    c.fillStyle = '#e6d4a7';
-    c.fillRect(-14, -5, 4, 2);
-    c.fillRect(-7, -9, 3, 2);
-    polygon(c, [-20, 16, 11, 15, 18, 33, -24, 34], '#45616b');
-    c.fillStyle = '#76908d';
-    c.fillRect(-21, 20, 32, 3);
-    c.fillStyle = '#1c333d';
-    c.fillRect(-21, 29, 36, 4);
-    c.fillStyle = '#c0b68c';
-    c.fillRect(5, 23, 4, 3);
-    c.restore();
+  /** Presentation only. Deposit is emitted after the simulation credits the wallet. */
+  onFeedback(name: string, value: number): void {
+    const s = this.sim,
+      r = s.refinery;
+    if (name === 'crack' || name === 'crystal')
+      this.feedback.impact(s.time, r.impactX, r.impactY, name === 'crystal');
+    if (name === 'deposit') this.feedback.deposit(s.time, VALUE[value] * r.efficiency);
   }
-  private drawHands(): void {
+  private drawHammer(): void {
+    const p = this.projection,
+      r = this.sim.refinery;
+    const age = this.sim.time - r.manualImpactAt;
+    const striking = age >= 0 && age < 0.24;
+    const recoil = this.reducedMotion.matches ? 0 : Math.sin(Math.min(1, age / 0.24) * Math.PI);
+    const x = striking
+      ? p.projectX(this.manualContact.x, this.manualContact.y) + recoil * 11
+      : p.width * (p.width < 500 ? 0.7 : 0.79);
+    const y = striking
+      ? p.projectY(this.manualContact.y) - recoil * 15
+      : p.height * (p.width < 500 ? 0.76 : 0.78);
+    drawMiningHammer(this.ctx, x, y, striking ? -recoil * 0.22 : -0.35, p.width < 500 ? 0.8 : 1);
+  }
+  private drawFeedback(): void {
     const c = this.ctx,
       p = this.projection,
-      r = this.sim.refinery,
-      t = this.sim.time,
-      age = t - r.manualImpactAt;
-    let hx = p.width * 0.82,
-      hy = p.height * 0.92;
-    if (age >= 0 && age < 0.3) {
-      hx = p.projectX(r.impactX, r.impactY) + 43;
-      hy = p.projectY(r.impactY) + 51 - Math.sin((age / 0.3) * Math.PI) * 21;
+      now = this.sim.time;
+    for (const hit of this.feedback.hits) {
+      const age = now - hit.at;
+      if (age < 0 || age > 0.18) continue;
+      const x = p.projectX(hit.x, hit.y),
+        y = p.projectY(hit.y);
+      const size = hit.broken ? 15 : 7;
+      c.globalAlpha = 1 - age / 0.18;
+      c.strokeStyle = hit.broken ? '#ffe4a5' : '#c7d2c1';
+      c.lineWidth = hit.broken ? 2 : 1;
+      for (let n = 0; n < (hit.broken ? 6 : 4); n++) {
+        const angle = (n * Math.PI * 2) / (hit.broken ? 6 : 4);
+        c.beginPath();
+        c.moveTo(x + Math.cos(angle) * 4, y + Math.sin(angle) * 4);
+        c.lineTo(x + Math.cos(angle) * size, y + Math.sin(angle) * size);
+        c.stroke();
+      }
     }
-    const baseX = p.width * 0.94;
-    polygon(
-      c,
-      [baseX - 28, p.height + 12, baseX + 52, p.height + 12, hx + 23, hy + 22, hx - 22, hy + 24],
-      '#112b36',
-    );
-    polygon(
-      c,
-      [baseX - 19, p.height + 9, baseX + 32, p.height + 9, hx + 14, hy + 24, hx - 15, hy + 25],
-      '#3e5a63',
-    );
-    polygon(
-      c,
-      [baseX - 15, p.height + 7, baseX - 5, p.height + 7, hx - 12, hy + 25, hx - 19, hy + 24],
-      '#617b7d',
-    );
-    c.save();
-    c.translate(Math.round(hx - 3), Math.round(hy - 4));
-    c.rotate(age >= 0 && age < 0.3 ? -0.68 : -0.45);
-    polygon(c, [-5, 16, 5, 16, 5, -62, -5, -62], '#3a332a');
-    c.fillStyle = '#ad8150';
-    c.fillRect(-3, -58, 6, 74);
-    c.fillStyle = '#cda374';
-    c.fillRect(-3, -57, 2, 65);
-    for (let y = -13; y < 12; y += 6) {
-      c.fillStyle = '#67543b';
-      c.fillRect(-3, y, 6, 2);
+    c.globalAlpha = 1;
+    const age = now - this.feedback.depositAt;
+    if (age >= 0 && age < 0.8) {
+      const x = p.width * 0.905,
+        y = p.back + p.depth - 27;
+      c.strokeStyle = '#f5d888';
+      c.globalAlpha = Math.max(0, 1 - age / 0.8);
+      c.lineWidth = 2;
+      c.strokeRect(Math.round(x - 34), Math.round(y - 19), 68, 34);
+      c.globalAlpha = 1;
+      c.fillStyle = '#ffe2a0';
+      c.font = 'bold 11px monospace';
+      c.textAlign = 'center';
+      c.fillText('+' + Number(this.feedback.depositAmount.toFixed(2)) + ' BỤI', x, y - 27);
+      c.textAlign = 'start';
     }
-    polygon(c, [-26, -72, 17, -72, 27, -63, 15, -53, -26, -53], '#25373d');
-    polygon(c, [-24, -70, 15, -70, 22, -63, 13, -56, -24, -56], '#83958e');
-    polygon(c, [-24, -70, 14, -70, 17, -65, -24, -65], '#d0d1b4');
-    polygon(c, [15, -70, 25, -63, 14, -54, 11, -59], '#536c6c');
-    c.fillStyle = '#e5d8b3';
-    c.fillRect(-24, -69, 3, 11);
-    c.fillStyle = '#435b5f';
-    c.fillRect(-18, -61, 5, 2);
-    c.restore();
-    this.glove(hx, hy, false);
-    const loadAge = t - r.loadAt,
-      reach = loadAge >= 0 && loadAge < 0.45 ? Math.sin((loadAge / 0.45) * Math.PI) : 0;
-    const lx = p.width * 0.17,
-      ly = p.height * 0.93 - reach * (p.height * 0.93 - p.back - 55);
-    polygon(
-      c,
-      [-15, p.height + 10, p.width * 0.14 + 20, p.height + 10, lx + 20, ly + 27, lx - 17, ly + 20],
-      '#132e39',
-    );
-    polygon(
-      c,
-      [-6, p.height + 7, p.width * 0.12 + 16, p.height + 7, lx + 13, ly + 25, lx - 15, ly + 22],
-      '#42616a',
-    );
-    this.glove(lx, ly, true);
   }
   draw(): void {
     if (!this.open) return;
@@ -314,8 +290,6 @@ export class RefineryView {
     c.imageSmoothingEnabled = false;
     c.clearRect(0, 0, w, h);
     c.save();
-    if (r.shake > 0)
-      c.translate(Math.round(Math.sin(s.time * 91) * 2), Math.round(Math.cos(s.time * 83) * 2));
     c.drawImage(this.background, 0, 0);
     if (this.planet) {
       const ww = w < 500 ? 112 : 144,
@@ -355,11 +329,15 @@ export class RefineryView {
         );
         c.fill();
         if (r.active[i] === 2) {
-          const t = Math.min(1, r.coreTime[i] / 0.3),
+          // Brief reveal at contact, then travel; arrival remains the existing 0.3s credit.
+          const t = Math.max(0, Math.min(1, (r.coreTime[i] - 0.05) / 0.25)),
             tx = w * 0.905,
             ty = p.back + p.depth - 30;
           const x = px + (tx - px) * t,
-            y = floor + (ty - floor) * t - Math.sin(t * Math.PI) * 22;
+            y =
+              floor +
+              (ty - floor) * t -
+              Math.sin(t * Math.PI) * (this.reducedMotion.matches ? 0 : 22);
           c.drawImage(
             this.minerals.cores[r.type[i] - 1],
             Math.round(x - 14),
@@ -367,29 +345,15 @@ export class RefineryView {
             28,
             28,
           );
-          if (t > 0.75) {
-            c.fillStyle = CORE_COLORS[r.type[i] - 1];
-            c.font = '9px monospace';
-            c.fillText(
-              '+' +
-                Math.floor(
-                  (r.type[i] === 3
-                    ? 6
-                    : r.type[i] === 2
-                      ? 2
-                      : r.type[i] === 4
-                        ? 3
-                        : r.type[i] === 5
-                          ? 4
-                          : 1) * r.efficiency,
-                ),
-              Math.round(tx - 6),
-              Math.round(ty - 26),
-            );
-          }
         } else {
           const damage = Math.min(2, (r.type[i] === 1 ? 2 : 3) - r.hp[i]),
-            y = floor - r.drop[i] * 0.65;
+            hit = this.feedback.hits.find((hit) => hit.x === r.x[i] && hit.y === r.y[i]),
+            age = hit ? s.time - hit.at : 1,
+            recoil =
+              !this.reducedMotion.matches && age >= 0 && age < 0.12
+                ? Math.sin((age / 0.12) * Math.PI) * 2
+                : 0,
+            y = floor - r.drop[i] * 0.65 + recoil;
           c.drawImage(
             this.minerals.shells[r.type[i] - 1][i][damage],
             Math.round(px - size / 2),
@@ -401,7 +365,7 @@ export class RefineryView {
       }
     const d = r.debris;
     for (let i = 0; i < d.capacity; i++)
-      if (d.active[i]) {
+      if (d.active[i] && !this.reducedMotion.matches) {
         c.globalAlpha = Math.min(1, d.life[i] * 2);
         c.fillStyle = i % 3 ? '#8e9786' : '#c6b897';
         c.fillRect(
@@ -413,7 +377,8 @@ export class RefineryView {
       }
     c.globalAlpha = 1;
     this.drawAutomation();
-    this.drawHands();
+    this.drawHammer();
+    this.drawFeedback();
     c.restore();
     const selected = this.nearestOre(this.hoverX, this.hoverY);
     if (selected >= 0) {

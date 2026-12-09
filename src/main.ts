@@ -1,3 +1,5 @@
+import { DefensePanel } from './ui/DefensePanel.ts';
+import { OnboardingModal } from './ui/OnboardingModal.ts';
 import './style.css';
 import './station/station-screen.css';
 import './ui/dashboard.css';
@@ -9,6 +11,7 @@ import { MainCanvasRenderer } from './render/MainCanvasRenderer.ts';
 import { RefineryView } from './station/RefineryView.ts';
 import { Synth } from './audio/Synth.ts';
 import { UpgradeDrawer } from './ui/UpgradeDrawer.ts';
+import { SupplyPanel } from './ui/SupplyPanel.ts';
 import { FleetPanel } from './ui/FleetPanel.ts';
 import { TechLabModal } from './ui/TechLabModal.ts';
 import { CompletionModal, formatTime } from './ui/CompletionModal.ts';
@@ -16,7 +19,7 @@ const sim = loadGame() ?? new Simulation(crypto.getRandomValues(new Uint32Array(
 const renderer = new MainCanvasRenderer(document.querySelector<HTMLCanvasElement>('#world')!),
   audio = new Synth();
 document.querySelector('#app')!.innerHTML = `
-<header><div class="brand"><strong>CRUST <i>&</i> CORE</strong><small>ORBITAL EXTRACTION PROGRAM</small></div><div class="planet-info"><span>LỤC ĐỊA KHOÁNG</span><small>SECTOR 01 / 64 × 64</small></div><div class="progress-area"><label>ĐÃ KHAI THÁC <output id="progress">0.0%</output></label><div class="progress-track"><div id="progress-fill"></div></div></div><div class="currency"><small>BỤI NĂNG LƯỢNG</small><b id="dust">0</b></div><div class="currency"><small>LÕI TINH KHIẾT</small><b id="cores">0</b></div><button id="sound" aria-label="Bật tắt âm thanh">ÂM BẬT</button></header>
+<header><div class="planet-info"><span>LỤC ĐỊA KHOÁNG</span><small>SECTOR 01 · 64×64</small></div><div class="progress-area"><label>ĐÃ KHAI THÁC <output id="progress">0.0%</output></label><div class="progress-track"><div id="progress-fill"></div><i class="track-tick" style="left:25%"></i><i class="track-tick" style="left:50%"></i><i class="track-tick" style="left:75%"></i></div><div class="milestones" aria-label="Cột mốc hành tinh"><span data-milestone="0"><b>25%</b> +1 máy</span><span data-milestone="1"><b>50%</b> ×1,5 bay về</span><span data-milestone="2"><b>75%</b> Siêu cộng hưởng</span></div></div><div class="header-stats"><div class="currency"><small>BỤI NĂNG LƯỢNG</small><b id="dust">0</b></div><div class="currency"><small>LÕI TINH KHIẾT</small><b id="cores">0</b></div><button id="sound" aria-label="Bật tắt âm thanh">ÂM BẬT</button></div></header>
 <div class="sector-tag"><span class="live-dot"></span> RADAR <span> / </span> LỤC ĐỊA CHƯA KHẢO SÁT <span> / </span> <time id="clock">00:00</time></div>
 <div id="guide" class="guide"><b>ĐIỀU KHIỂN</b><span>Chuột phải: cờ · Chuột trái: kéo</span></div>
 <section id="chamber" class="chamber" aria-label="Khoang trạm góc nhìn thứ nhất" hidden><div class="chamber-surface"><canvas id="refinery" width="1280" height="960" aria-label="Chạm khay thô bên trái hoặc nhấn E để lấy đá; chạm đá hoặc giữ và vuốt búa để đập"></canvas></div><div class="station-hud"><div class="station-title"><small>TRẠM 01 / GÓC NHÌN THỨ NHẤT</small><h2>Bàn tách khoáng</h2></div><div class="station-counter"><small>KHO THÔ</small><b id="station-stock">0 / 5</b></div><div class="station-counter"><small>BỤI NĂNG LƯỢNG</small><b id="station-dust">0</b></div><div class="station-counter"><small>LÕI TINH KHIẾT</small><b id="station-cores">0</b></div><button id="close-chamber">← BẢN ĐỒ</button></div><div class="station-bottom"><p id="bench-help">Chạm khay thô bên trái để lấy đá. Chạm đá hoặc giữ và vuốt búa để đập vỏ.</p><div class="bench-readouts"><span id="bench-combo">COMBO 0 / 10</span><div class="chamber-status"><span id="work-mode">THAO TÁC THỦ CÔNG</span><span id="on-table">0 / 6 GEODE</span></div></div></div></section>
@@ -33,30 +36,74 @@ const view = new RefineryView(
 );
 const lab = new TechLabModal(sim),
   completion = new CompletionModal(sim);
+const onboarding = new OnboardingModal(sim, persist, () => {
+  supply.cancel();
+  view.pointer = false;
+  view.lastX = -1;
+  pointerInside = false;
+  cancelMapGesture();
+});
+// The persistent 100% card replaces the old automatic completion popup.
+completion.shown = true;
+const defense = new DefensePanel(sim, () => view.open, persist);
 let restarting = false;
 completion.onRestart = () => {
   restarting = true;
 };
 if (import.meta.env.DEV)
   Object.assign(window, {
-    __core: { sim, renderer, view, audio, drawer, lab, completion, save: () => saveGame(sim) },
+    __core: {
+      sim,
+      renderer,
+      view,
+      audio,
+      drawer,
+      lab,
+      completion,
+      defense,
+      save: () => saveGame(sim),
+    },
   });
 let toastUntil = 0;
 sim.onEvent = (name, value) => {
-  audio.play(name, value);
-  if (name === 'milestone') {
-    document.querySelector('#toast')!.textContent =
-      'CỘT MỐC ' +
-      value +
-      '% · ' +
-      (value === 25 ? '+1 MÁY THU THẬP' : value === 50 ? '×2 TỐC ĐỘ BAY VỀ' : 'SIÊU CỘNG HƯỞNG');
-    toastUntil = sim.time + 5;
+  onboarding.event(name, value);
+  view.onFeedback(name, value);
+  if (name === 'deposit') {
+    // Wallet was already credited by the simulation: update on the same frame as tray feedback.
+    document.getElementById('station-dust')!.textContent = Math.floor(sim.dust).toLocaleString(
+      'vi',
+    );
+    document.getElementById('dust')!.textContent = Math.floor(sim.dust).toLocaleString('vi');
   }
+  audio.play(name, value);
   if (name === 'overload') {
     document.querySelector('#toast')!.textContent = 'QUÁ TẢI · +50% TỐC ĐỘ ĐÀO TRONG 15 GIÂY';
     toastUntil = sim.time + 4;
   }
 };
+const supply = new SupplyPanel(sim, {
+  station: () => view.open,
+  openBench: () => setScreen(true),
+  locate: (machine) => {
+    setScreen(false);
+    drawer.open = false;
+    drawer.layout();
+    fleet.setOpen(false);
+    layout();
+    locateMachine(machine);
+  },
+  canAssist: (id) => sim.canAssistHarvester(id),
+  assist: (id) => {
+    sim.assistHarvester(id);
+  },
+  stop: () => {
+    sim.assistHarvester(null);
+  },
+  canDispatch: (id) => sim.canDispatchEarly(id),
+  dispatch: (id) => {
+    sim.dispatchEarly(id);
+  },
+});
 let drawerBeforeChamber = drawer.open;
 function layout(): void {
   document.body.classList.toggle('chamber-open', view.open);
@@ -71,11 +118,11 @@ function layout(): void {
       ? drawer.root.getBoundingClientRect().left - 20
       : innerWidth - 24;
   camera.left = innerWidth <= 700 ? 14 : left;
-  camera.top = innerWidth <= 700 ? 212 : innerHeight <= 650 ? 126 : 184;
+  camera.top = innerWidth <= 700 ? 174 : innerHeight <= 650 ? 124 : 134;
   camera.width = Math.max(160, right - camera.left);
   camera.height = Math.max(
     120,
-    innerHeight - (innerWidth <= 700 ? 226 : innerHeight < 760 ? 128 : 228) - camera.top,
+    innerHeight - (innerWidth <= 700 ? 216 : innerHeight < 760 ? 128 : 164) - camera.top,
   );
   camera.constrain();
   document.querySelector('#guide span')!.textContent = matchMedia('(pointer: coarse)').matches
@@ -108,6 +155,7 @@ fleet.onLocate = locateMachine;
 layout();
 renderer.fitMap(sim.grid);
 function setScreen(station: boolean): void {
+  supply.cancel();
   if (view.open === station) return;
   if (station) {
     drawerBeforeChamber = drawer.open;
@@ -304,6 +352,13 @@ function frame(now: number): void {
     requestAnimationFrame(frame);
     return;
   }
+  defense.update();
+  if (!sim.pirates.active) onboarding.update();
+  if (onboarding.blocking && !sim.pirates.active) {
+    acc = 0;
+    requestAnimationFrame(frame);
+    return;
+  }
   acc += dt;
   frames++;
   elapsed += dt;
@@ -314,8 +369,17 @@ function frame(now: number): void {
       const p = renderer.camera.screenToWorld(pointerX, pointerY);
       sim.cursor(p.x, p.y, 1 / 60);
     }
+    supply.tick(1 / 60);
     sim.update(1 / 60);
+    for (const event of sim.pirates.drainEvents()) {
+      renderer.defense.handleEvent(event, sim);
+      audio.play(event.type, event.amount ?? 0);
+    }
     acc -= 1 / 60;
+    if (onboarding.blocking && !sim.pirates.active) {
+      acc = 0;
+      break;
+    }
   }
   renderer.camera.update(dt);
   sim.zoom = renderer.camera.zoom;
@@ -348,10 +412,8 @@ function frame(now: number): void {
       (sim.overload > 0 ? ' · +50% ' + Math.ceil(sim.overload) + 's' : '');
     el('work-mode').textContent =
       sim.refinery.autoRate > 0 ? 'CẤP LIỆU VÀ ĐẬP TỰ ĐỘNG' : 'THỦ CÔNG · CHƯA LẮP MÁY NGHIỀN';
-    el('bench-help').textContent =
-      sim.refinery.autoRate > 0
-        ? 'Máy đã tự vận hành. Bạn vẫn có thể dùng búa để xử lý nhanh và tạo combo.'
-        : 'Chạm khay thô bên trái hoặc nhấn E để lấy đá. Chạm đá hoặc giữ và vuốt búa để đập. Lõi tự vào khay.';
+    supply.update();
+    defense.update();
 
     toast.classList.toggle('visible', sim.time < toastUntil);
     clock.textContent = formatTime(sim.time);

@@ -1,0 +1,94 @@
+#supply-panel {
+  position: fixed;
+  z-index: 12;
+  left: 50%;
+  bottom: var(--supply-bottom, 180px);
+  max-height: var(--supply-max-height, 50vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translateX(-50%);
+  width: min(500px, calc(100vw - 32px));
+  padding: 12px 16px;
+  background: #12242deb;
+  border: 1px solid #59787e;
+  color: #e3e9db;
+  display: grid;
+  gap: 7px;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+#supply-panel[hidden],
+#supply-panel [hidden] {
+  display: none !important;
+}
+#supply-panel strong {
+  font-size: 14px;
+  color: #f3d69b;
+}
+#supply-detail {
+  line-height: 1.45;
+}
+#supply-panel.at-bench {
+  position: static;
+  max-height: none;
+  overflow: visible;
+  transform: none;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.supply-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.supply-actions button {
+  min-height: 44px;
+  touch-action: none;
+  user-select: none;
+  padding: 8px 14px;
+}
+#supply-primary {
+  background: #234653;
+  border-color: #77a5af;
+}
+#supply-primary.assisting {
+  background: #3b6456;
+  border-color: #e3d898;
+}
+#supply-panel progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #dac888;
+}
+.station-bottom:has(#supply-panel) {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 700px) {
+  #supply-panel {
+    font-size: 11px;
+    padding: 10px;
+  }
+  #supply-panel.at-bench {
+    padding: 0;
+  }
+  .supply-actions button {
+    font-size: 12px;
+    flex: 1;
+  }
+  .station-bottom:has(#supply-panel) {
+    padding: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #supply-panel * {
+    transition: none !important;
+  }
+}
+
+/* Runtime modifiers remain readable on small screens; the fleet panel already scrolls. */
+#fleet-panel #fleet-return-speed {
+  display: block;
+}

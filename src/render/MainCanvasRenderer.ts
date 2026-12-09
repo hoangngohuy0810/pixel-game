@@ -1,3 +1,4 @@
+import { DefenseRenderer } from './DefenseRenderer.ts';
 import type { Simulation } from '../core/Simulation.ts';
 import { OffscreenPlanetBuffer } from './OffscreenPlanetBuffer.ts';
 import { Camera2D } from './Camera2D.ts';
@@ -11,6 +12,7 @@ export class MainCanvasRenderer {
   readonly buffer = new OffscreenPlanetBuffer();
   readonly camera = new Camera2D();
   readonly radar = new RadarDisplay();
+  readonly defense = new DefenseRenderer();
   readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly miningTargets = new Int16Array(5);
   constructor(canvas: HTMLCanvasElement) {
@@ -92,7 +94,8 @@ export class MainCanvasRenderer {
           c.fillRect(p.x - 1, p.y - spread - 1, 2, 2);
         } else c.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
       }
-    this.radar.draw(c, sim, cam);
+    this.radar.draw(c, sim, cam, this.reducedMotion.matches);
     c.restore();
+    this.defense.draw(c, sim, cam, this.reducedMotion.matches);
   }
 }

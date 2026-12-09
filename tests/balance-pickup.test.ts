@@ -13,7 +13,7 @@ test('collection investments cost more than early storage/automation, and the re
     assert(e.cost(id) > e.cost(5));
     const initial = e.cost(id);
     e.levels[id] = 1;
-    assert.equal(e.cost(id), Math.ceil(initial * (id === 3 ? 1.65 : 1.4)));
+    assert.equal(e.cost(id), Math.ceil(initial * 1.4));
   }
   s.dust = 1000;
   assert(!UPGRADE.some((u) => Number(u.id) === 6));
@@ -21,10 +21,10 @@ test('collection investments cost more than early storage/automation, and the re
   assert.equal(s.dust, 1000);
   assert.equal(e.buy(s, NaN), false);
   assert.equal(e.buy(s, 1.5), false);
-  assert.equal(collectionSeconds(Tile.DUST, 0), 1);
-  assert.equal(collectionSeconds(Tile.STONE, 0), 3);
-  assert.equal(collectionSeconds(Tile.HEAVY, 1), 45 / 13);
-  assert.equal(collectionSeconds(Tile.RESONANT, 2, true), 80 / 24);
+  assert.equal(collectionSeconds(Tile.DUST, 0), 10 / 16);
+  assert.equal(collectionSeconds(Tile.STONE, 0), 30 / 16);
+  assert.equal(collectionSeconds(Tile.HEAVY, 1), 45 / 19);
+  assert.equal(collectionSeconds(Tile.RESONANT, 2, true), 80 / 33);
 });
 
 test('all map cores exactly fund all technologies for every seed and stay fixed after mining', () => {

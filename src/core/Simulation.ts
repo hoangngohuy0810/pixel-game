@@ -1,3 +1,6 @@
+import { PirateSystem } from './PirateSystem.ts';
+import { harvesterHull, harvesterShield, type DefenseUpgrade } from './DefenseConfig.ts';
+import { OnboardingState } from './OnboardingState.ts';
 import { MiningFrontier } from '../world/MiningFrontier.ts';
 import { MiningRoute } from '../world/MiningRoute.ts';
 import { EconomyManager } from './EconomyManager.ts';
@@ -14,6 +17,8 @@ import { NavigationGrid } from '../world/NavigationGrid.ts';
 import { technologyCosts } from './Technology.ts';
 export const SPECIAL_PICKUP_DELAY = 0.5;
 export class Simulation {
+  readonly onboarding = new OnboardingState();
+  readonly pirates: PirateSystem;
   readonly frontier = new MiningFrontier();
   readonly route = new MiningRoute();
   readonly navigation = new NavigationGrid();
@@ -36,6 +41,7 @@ export class Simulation {
   time = 0;
   delivered = 0;
   overload = 0;
+  readonly returnSpeedFactor = 1.5;
   returnMultiplier = 1;
   relay = false;
   magnet = false;
@@ -46,9 +52,211 @@ export class Simulation {
   onEvent: (name: string, value: number) => void = () => {};
   constructor(seed = 68142, layout: MapLayout = 'continent') {
     this.seed = seed;
+    this.pirates = new PirateSystem(seed);
     this.grid = layout === 'asteroid' ? generateLegacyMap(seed, true) : generateMap(seed, true);
     this.harvesters[0].x = this.grid.stationX;
     this.harvesters[0].y = this.grid.stationY;
+  }
+  // A short, renewable hold lease. Never serialized; only one ship can be assisted.
+  private assistId = -1;
+  private assistUntil = 0;
+  get assistedHarvesterId(): number {
+    return this.time < this.assistUntil && this.canAssistHarvester(this.assistId)
+      ? this.assistId
+      : -1;
+  }
+  private legalCargo(h: Harvester): boolean {
+    if (h.count < 1 || h.count > h.cargo.length) return false;
+    let load = 0;
+    for (let i = 0; i < h.count; i++) {
+      const type = h.cargo[i];
+      if (type < Tile.DUST || type > Tile.RESONANT) return false;
+      load += type === Tile.HEAVY ? 3 : 1;
+    }
+    return load === h.load && load <= h.capacity;
+  }
+  canAssistHarvester(id: number): boolean {
+    const h = this.harvesters.find((ship) => ship.id === id);
+    if (
+      !h ||
+      h.recoveryRemaining > 0 ||
+      this.fleetRetreat ||
+      this.hopper.count ||
+      this.refinery.shellCount
+    )
+      return false;
+    if (h.state === 'RETURNING') return this.legalCargo(h);
+    if (h.state === 'PICKUP') {
+      const i = h.orb;
+      return (
+        i >= 0 &&
+        !!this.orbs.active[i] &&
+        this.orbs.owner[i] === h.id &&
+        this.orbs.type[i] < Tile.HEAVY &&
+        h.load < h.capacity
+      );
+    }
+    if (h.state !== 'MINING' && h.state !== 'MOVING_TO_TILE') return false;
+    const type = this.grid.type[h.target];
+    return (
+      !!type &&
+      h.targetBeaconRevision === this.beacon.revision &&
+      this.targetAllowed(h.target) &&
+      h.capacity - h.load >= (type === Tile.HEAVY ? 3 : 1) &&
+      (h.state !== 'MINING' || this.navigation.standingAt(this.grid, h.target, h.x, h.y))
+    );
+  }
+  assistHarvester(id: number | null): boolean {
+    if (id === null) {
+      this.assistId = -1;
+      this.assistUntil = 0;
+      return false;
+    }
+    if (!this.canAssistHarvester(id)) return false;
+    this.assistId = id;
+    this.assistUntil = this.time + 0.2;
+    return true;
+  }
+  // Starter calibration bridges the single-collector supply gap after automation.
+  // Derived from progression, never persisted or tied to a held input. A second
+  // collector (paid or milestone) ends it permanently under normal progression.
+  get starterCollectorCalibrated(): boolean {
+    return this.economy.levels[5] > 0 && this.harvesters.length === 1;
+  }
+  get collectorTravelMultiplier(): number {
+    return this.starterCollectorCalibrated ? 1.35 : 1;
+  }
+  get collectorMiningMultiplier(): number {
+    return this.starterCollectorCalibrated ? 1.6 : 1;
+  }
+  fieldAssistMultiplier(id: number): number {
+    return this.assistedHarvesterId === id ? 1.5 : 1;
+  }
+  canDispatchEarly(id: number): boolean {
+    const h = this.harvesters.find((ship) => ship.id === id);
+    return (
+      !!h &&
+      h.recoveryRemaining <= 0 &&
+      !this.fleetRetreat &&
+      this.legalCargo(h) &&
+      this.hopper.count < this.hopper.capacity &&
+      (h.state === 'IDLE' || h.state === 'MINING' || h.state === 'MOVING_TO_TILE')
+    );
+  }
+  dispatchEarly(id: number): boolean {
+    if (!this.canDispatchEarly(id)) return false;
+    const h = this.harvesters.find((ship) => ship.id === id)!;
+    h.target = -1;
+    h.miningBank = 0;
+    h.state = 'RETURNING';
+    return true;
+  }
+  isHarvesterTargetable(id: number): boolean {
+    const h = this.harvesters.find((ship) => ship.id === id);
+    return (
+      !!h &&
+      h.hull > 0 &&
+      h.recoveryRemaining <= 0 &&
+      Math.hypot(h.x - this.grid.stationX, h.y - this.grid.stationY) > 8
+    );
+  }
+  movePirate(
+    p: { x: number; y: number },
+    target: { x: number; y: number },
+    speed: number,
+    dt: number,
+  ): void {
+    const start = this.navigation.accessPoint(this.grid, p.x, p.y);
+    const mover = { x: start.x, y: start.y, angle: 0 };
+    const destination = this.navigation.accessPoint(this.grid, target.x, target.y);
+    this.navigation.travel(this.grid, mover, destination, speed, dt);
+    p.x = mover.x;
+    p.y = mover.y;
+  }
+  applyDefenseUpgrades(): void {
+    for (const h of this.harvesters) {
+      const hull = harvesterHull(this.pirates.levels.hull),
+        armor = harvesterShield(this.pirates.levels.shield);
+      if (h.recoveryRemaining <= 0) {
+        h.hull = Math.min(hull, h.hull + Math.max(0, hull - h.maxHull));
+        h.armor = Math.min(armor, h.armor + Math.max(0, armor - h.maxArmor));
+      }
+      h.maxHull = hull;
+      h.maxArmor = armor;
+    }
+  }
+  buyDefenseUpgrade(kind: DefenseUpgrade): boolean {
+    const cost = this.pirates.buyUpgrade(kind, this.grid.progress, this.dust);
+    if (cost === null) return false;
+    this.dust -= cost;
+    this.applyDefenseUpgrades();
+    this.onEvent('defense-upgrade', cost);
+    return true;
+  }
+  readonly lostCargoByType = new Uint32Array(6);
+  lostDust = 0;
+  stationLossRaids: number[] = [];
+  fleetRetreat = false;
+  get lostResources(): number {
+    return this.lostCargoByType.reduce((sum, n) => sum + n, 0);
+  }
+  releasePickup(h: Harvester): void {
+    for (let i = 0; i < this.orbs.capacity; i++)
+      if (this.orbs.active[i] && this.orbs.owner[i] === h.id) this.orbs.owner[i] = -1;
+    h.orb = -1;
+  }
+  damageHarvester(id: number, amount: number): boolean {
+    const h = this.harvesters.find((ship) => ship.id === id);
+    if (!h || h.recoveryRemaining > 0 || !Number.isFinite(amount) || amount <= 0) return false;
+    h.lastDamageAt = this.time;
+    const absorbed = Math.min(h.armor, amount);
+    h.armor -= absorbed;
+    h.hull = Math.max(0, h.hull - (amount - absorbed));
+    if (h.hull > 0) return false;
+    for (let i = 0; i < h.count; i++) this.lostCargoByType[h.cargo[i]]++;
+    h.cargo.fill(0);
+    h.count = 0;
+    h.load = 0;
+    h.heavy = false;
+    this.releasePickup(h);
+    h.target = -1;
+    h.miningBank = 0;
+    h.state = 'IDLE';
+    h.x = this.grid.stationX;
+    h.y = this.grid.stationY;
+    h.returnHome = true;
+    h.recoveryRemaining = 15;
+    this.onEvent('harvester-disabled', id);
+    return true;
+  }
+  raidStationLoss(raidId: number, cap = 30, fraction = 0.1): number {
+    if (!Number.isFinite(cap) || !Number.isFinite(fraction)) return 0;
+    if (!Number.isInteger(raidId) || raidId < 1 || this.stationLossRaids.includes(raidId)) return 0;
+    this.stationLossRaids.push(raidId);
+    const loss = Math.min(
+      this.dust,
+      Math.max(0, cap),
+      Math.floor(this.dust * Math.max(0, Math.min(1, fraction))),
+    );
+    this.dust -= loss;
+    this.lostDust += loss;
+    this.onEvent('station-loss', loss);
+    return loss;
+  }
+  retreatAll(): void {
+    this.fleetRetreat = true;
+    this.assistHarvester(null);
+    for (const h of this.harvesters) {
+      this.releasePickup(h);
+      h.target = -1;
+      h.miningBank = 0;
+      h.returnHome = true;
+      if (h.recoveryRemaining <= 0) h.state = 'RETURNING';
+    }
+  }
+  resumeFleet(): void {
+    this.fleetRetreat = false;
+    for (const h of this.harvesters) if (h.recoveryRemaining <= 0) h.returnHome = false;
   }
   get pendingResources(): number {
     let n = this.orbs.count + this.hopper.count + this.refinery.count;
@@ -244,28 +452,39 @@ export class Simulation {
       if (!this.milestones[i] && p >= (i + 1) * 0.25) {
         this.milestones[i] = 1;
         if (i === 0) {
+          const before = this.harvesters.length;
           this.economy.apply(this);
           this.fogRadius = 400;
+          this.onEvent('milestone-harvester', this.harvesters.length - before);
         }
-        if (i === 1) this.returnMultiplier = 2;
+        if (i === 1) this.returnMultiplier = 1.5;
         if (i === 2) this.superResonance = true;
         this.waves.emit(this.grid.stationX, this.grid.stationY);
         this.onEvent('milestone', (i + 1) * 25);
       }
   }
   update(dt: number): void {
+    const deliveredBefore = this.delivered,
+      refinedBefore = this.refined;
     this.time += dt;
     this.overload = Math.max(0, this.overload - dt);
     for (const h of this.harvesters) h.update(this, dt);
     this.refinery.update(this, dt);
     this.macro.update(this, dt);
     this.checkMilestones();
-    if (!this.grid.remaining && !this.completedAt) {
+    this.pirates.update(this, dt);
+    if (
+      !this.grid.remaining &&
+      !this.pendingResources &&
+      !this.pirates.active &&
+      !this.completedAt
+    ) {
       this.completedAt = this.time;
       this.onEvent('complete', 100);
     }
     this.updateOrbs(dt);
     this.debris.update(dt);
     this.waves.update(dt);
+    this.economy.observe(this, dt, this.delivered - deliveredBefore, this.refined - refinedBefore);
   }
 }

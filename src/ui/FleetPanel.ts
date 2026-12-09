@@ -38,6 +38,9 @@ export class FleetPanel {
       </aside>`,
     );
     this.root = document.querySelector('#fleet-panel')!;
+    const labels = this.root.querySelectorAll('.fleet-specs dt');
+    labels[0].textContent = 'Bụi · cơ bản';
+    labels[1].textContent = 'Bay đi · cơ bản';
     this.toggle.addEventListener('click', () => {
       this.setOpen(!this.open);
       if (this.open) this.onOpen();
@@ -75,10 +78,7 @@ export class FleetPanel {
       if (element.textContent !== value) element.textContent = value;
     };
     text('#fleet-count', sim.harvesters.length + ' máy đang triển khai');
-    text(
-      '#fleet-power',
-      formatSeconds(collectionSeconds(1, sim.economy.levels[1], sim.overload > 0)) + '/ô',
-    );
+    text('#fleet-power', formatSeconds(collectionSeconds(1, sim.economy.levels[1], false)) + '/ô');
     text(
       '#fleet-speed',
       (first.speed / 8).toLocaleString('vi', { maximumFractionDigits: 1 }) + ' ô/s',
@@ -87,8 +87,12 @@ export class FleetPanel {
     text(
       '#fleet-return-speed',
       'Bay về nhanh ×' +
-        (2.5 * sim.returnMultiplier).toLocaleString('vi') +
-        (sim.overload > 0 ? ' · Lực đào +50%' : ' so với bay đi'),
+        (sim.returnSpeedFactor * sim.returnMultiplier).toLocaleString('vi') +
+        (sim.overload > 0 ? ' · Quá tải: đào +50%' : ' so với bay đi') +
+        (sim.starterCollectorCalibrated
+          ? ' · Khởi động: đào +60%, bay +35%; hết khi có 2 máy.'
+          : '') +
+        ' Các chỉ số trên là cơ bản, chưa gồm các mức tăng hoặc hỗ trợ tay.',
     );
 
     const list = this.root.querySelector('.fleet-list')!;
@@ -99,7 +103,7 @@ export class FleetPanel {
         card = document.createElement('article');
         card.className = 'machine-card';
         card.dataset.machine = String(machine.id);
-        card.innerHTML = `<div class="machine-heading"><button data-locate="${machine.id}" title="Định vị ${name.toLowerCase()} trên bản đồ">${name} <span aria-hidden="true">⌖</span></button><span class="machine-state"></span></div><div class="machine-cargo"><span>Khoang hàng</span><b></b></div><progress max="1" value="0" aria-label="Sức chứa ${name.toLowerCase()}"></progress><div class="machine-delivery"></div><p class="machine-heavy" hidden>Heavy Core chiếm 3 chỗ · Bay về chậm 50%</p>`;
+        card.innerHTML = `<div class="machine-heading"><button data-locate="${machine.id}" title="Định vị ${name.toLowerCase()} trên bản đồ">${name} <span aria-hidden="true">⌖</span></button><span class="machine-state"></span></div><div class="machine-cargo"><span>Khoang hàng</span><b></b></div><progress max="1" value="0" aria-label="Sức chứa ${name.toLowerCase()}"></progress><div class="machine-delivery"></div><div class="machine-defense"></div><p class="machine-heavy" hidden>Heavy Core chiếm 3 chỗ · Bay về chậm 50%</p>`;
         this.cards.set(machine.id, card);
         list.append(card);
       }
@@ -108,7 +112,29 @@ export class FleetPanel {
         const element = card.querySelector(selector)!;
         if (element.textContent !== value) element.textContent = value;
       };
-      set('.machine-state', STATES[machine.state]);
+      set(
+        '.machine-state',
+        (machine.recoveryRemaining > 0
+          ? 'Phục hồi ' + Math.ceil(machine.recoveryRemaining) + 's'
+          : sim.fleetRetreat
+            ? 'Rút/ở trạm chính'
+            : STATES[machine.state]) +
+          (sim.assistedHarvesterId === machine.id ? ' · Hỗ trợ tay' : ''),
+      );
+      set(
+        '.machine-defense',
+        'Thân ' +
+          Math.ceil(machine.hull) +
+          '/' +
+          machine.maxHull +
+          ' · Giáp ' +
+          Math.ceil(machine.armor) +
+          '/' +
+          machine.maxArmor +
+          (machine.recoveryRemaining > 0
+            ? ' · Phục hồi ' + Math.ceil(machine.recoveryRemaining) + 's'
+            : ''),
+      );
       set('.machine-cargo b', machine.load + ' / ' + machine.capacity);
       set('.machine-delivery', 'Đã giao ' + machine.returned.toLocaleString('vi') + ' khoáng');
       const meter = card.querySelector('progress')!;
@@ -134,15 +160,31 @@ export class FleetPanel {
     const full = sim.hopper.count >= sim.hopper.capacity;
     const workAvailable = sim.hopper.count > 0 || sim.refinery.shellCount > 0;
     this.root.classList.toggle('fleet-blocked', waiting > 0 || full);
+    const flow = sim.economy.flowStats;
+    const bottleneck = sim.economy.bottleneck();
+    const recent =
+      flow.seconds >= 6
+        ? ' Trong ' +
+          Math.round(flow.seconds) +
+          's: máy chờ ' +
+          Math.round(flow.waitingRatio * 100) +
+          '% tổng thời gian máy; vào ' +
+          flow.inputRate.toLocaleString('vi', { maximumFractionDigits: 2 }) +
+          ', ra ' +
+          flow.outputRate.toLocaleString('vi', { maximumFractionDigits: 2 }) +
+          ' khoáng/s.'
+        : '';
     text(
       '#fleet-advice',
-      waiting
-        ? waiting + ' máy đang chờ: kho thô không đủ chỗ. Tinh luyện đá để máy tiếp tục giao hàng.'
-        : full
-          ? 'Kho thô đã đầy. Vào tinh luyện để giải phóng chỗ chứa.'
-          : workAvailable
-            ? 'Có đá chờ tinh luyện. Đập thủ công để nhận Bụi nâng cấp và tạo combo tăng tốc đào.'
-            : 'Máy đang thu thập. Bạn có thể đặt cờ để mở tuyến khác.',
+      (bottleneck === 'processing'
+        ? 'Hàng ùn lâu ở khâu xử lý. Nạp và đập thủ công hoặc nâng búa tự động; thêm kho chỉ trì hoãn ùn hàng.'
+        : bottleneck === 'capacity'
+          ? 'Máy chờ dỡ hàng kéo dài dù khâu xử lý theo kịp. Có thể tăng Kho Thô để đệm các chuyến về.'
+          : waiting || full
+            ? 'Kho đang đầy: nạp và tinh luyện để giải phóng chỗ. Đang theo dõi để phân biệt ùn tạm với nút thắt kéo dài.'
+            : workAvailable
+              ? 'Có đá chờ tinh luyện. Đập thủ công để nhận Bụi và tạo combo tăng tốc đào.'
+              : 'Máy đang thu thập. Bạn có thể đặt cờ để mở tuyến khác.') + recent,
     );
     this.root.querySelector<HTMLButtonElement>('#fleet-refine')!.hidden =
       !waiting && !full && !workAvailable;

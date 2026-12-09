@@ -48,7 +48,7 @@ test('phase 6: heavy capacity gate and half-speed laden return; resonance damage
   h.receive(3);
   h.state = 'RETURNING';
   h.update(s, 0.1);
-  assert.equal(h.x, s.grid.stationX + 92);
+  assert.equal(h.x, s.grid.stationX + 100 - h.speed * s.returnSpeedFactor * 0.5 * 0.1);
   s.grid = new PlanetGrid();
   const center = 32 * 64 + 32;
   for (let oy = -1; oy <= 1; oy++)

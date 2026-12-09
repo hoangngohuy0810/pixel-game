@@ -1,3 +1,4 @@
+import { ONBOARDING_CATALOG, definitionKey } from './OnboardingCatalog.ts';
 import { BENCH_X, BENCH_Y } from '../station/RefineryChamber.ts';
 import { Simulation } from './Simulation.ts';
 import { generateMap, generateLegacyMap } from '../world/MapGenerator.ts';
@@ -14,6 +15,12 @@ export function snapshot(s: Simulation) {
   for (let i = 0; i < s.hopper.count; i++) hopper.push(s.hopper.items[(s.hopper.head + i) % 150]);
   return {
     version: 5,
+    onboarding: s.onboarding.snapshot(),
+    defense: s.pirates.snapshot(),
+    lostCargoByType: Array.from(s.lostCargoByType),
+    lostDust: s.lostDust,
+    stationLossRaids: [...s.stationLossRaids],
+    fleetRetreat: s.fleetRetreat,
     mapLayout: s.grid.layout,
     revealed: Array.from(s.grid.revealed),
     seed: s.seed,
@@ -46,6 +53,11 @@ export function snapshot(s: Simulation) {
       bank: h.miningBank,
       returned: h.returned,
       cargo: Array.from(h.cargo.slice(0, h.count)),
+      hull: h.hull,
+      armor: h.armor,
+      lastDamageAt: h.lastDamageAt,
+      recoveryRemaining: h.recoveryRemaining,
+      returnHome: h.returnHome,
     })),
     refinery: {
       active: Array.from(r.active),
@@ -95,7 +107,7 @@ export function restore(json: string): Simulation | null {
     )
       return null;
     if (d.version >= 3 && d.mapLayout !== 'continent' && d.mapLayout !== 'asteroid') return null;
-    const s = new Simulation();
+    const s = new Simulation(number(d.seed, 0, 4294967295, true));
     s.seed = number(d.seed, 0, 4294967295, true);
     s.grid =
       d.mapLayout === 'continent' ? generateMap(s.seed, true) : generateLegacyMap(s.seed, true);
@@ -138,8 +150,28 @@ export function restore(json: string): Simulation | null {
     s.milestones.set(array(d.flags, 3, 0, 1, true));
     for (let i = 0; i < 3; i++)
       if (s.milestones[i] && s.grid.progress < (i + 1) * 0.25) return null;
+    if (d.defense !== undefined && !s.pirates.restore(d.defense)) return null;
+    if (d.lostCargoByType !== undefined) {
+      s.lostCargoByType.set(array(d.lostCargoByType, 6, 0, s.grid.total, true));
+      if (s.lostCargoByType[0]) return null;
+      const minedByType = new Uint32Array(6);
+      for (let i = 0; i < 4096; i++)
+        if (s.grid.original[i] && !s.grid.type[i]) minedByType[s.grid.original[i]]++;
+      for (let type = 1; type <= 5; type++)
+        if (s.lostCargoByType[type] > minedByType[type]) return null;
+    }
+    if (d.lostDust !== undefined) s.lostDust = number(d.lostDust, 0, 1e12);
+    if (d.stationLossRaids !== undefined) {
+      if (!Array.isArray(d.stationLossRaids) || d.stationLossRaids.length > 100000) return null;
+      s.stationLossRaids = d.stationLossRaids.map((id) => number(id, 1, 1e9, true));
+      if (new Set(s.stationLossRaids).size !== s.stationLossRaids.length) return null;
+    }
+    if (d.fleetRetreat !== undefined) {
+      if (typeof d.fleetRetreat !== 'boolean') return null;
+      s.fleetRetreat = d.fleetRetreat;
+    }
     s.economy.apply(s);
-    s.returnMultiplier = s.milestones[1] ? 2 : 1;
+    s.returnMultiplier = s.milestones[1] ? 1.5 : 1;
     s.superResonance = !!s.milestones[2];
     s.fogRadius = s.milestones[0] ? 400 : 180;
     if (!Array.isArray(d.hopper) || d.hopper.length > s.hopper.capacity) return null;
@@ -178,6 +210,20 @@ export function restore(json: string): Simulation | null {
         h.heavy ||= t === 3;
       }
       if (h.load > h.capacity) return null;
+      if (a.hull !== undefined) h.hull = number(a.hull, 0, h.maxHull);
+      if (a.armor !== undefined) h.armor = number(a.armor, 0, h.maxArmor);
+      if (a.lastDamageAt !== undefined) h.lastDamageAt = number(a.lastDamageAt, -100, s.time);
+      if (a.recoveryRemaining !== undefined)
+        h.recoveryRemaining = number(a.recoveryRemaining, 0, 15);
+      if (a.returnHome !== undefined) {
+        if (typeof a.returnHome !== 'boolean') return null;
+        h.returnHome = a.returnHome;
+      }
+      if (
+        h.recoveryRemaining &&
+        (h.count || h.orb !== -1 || h.target !== -1 || h.hull !== 0 || h.state !== 'IDLE')
+      )
+        return null;
     }
     if (!Array.isArray(d.orbs) || d.orbs.length > 4096) return null;
     for (const row of d.orbs) {
@@ -209,7 +255,11 @@ export function restore(json: string): Simulation | null {
     s.orbs.cursor = number(d.orbCursor, 0, 4095, true);
     s.cursorBank = number(d.cursorBank, 0, 1);
     s.zoom = number(d.zoom, 0.1, 6);
-    s.macro.timer = number(d.macro.timer, 0, 0.3);
+    // Before zoom-independent cleanup, zoom >= 1.5 could accumulate this timer
+    // for the whole session. Bound it like game time, then schedule one scan,
+    // never a catch-up burst; preserve the normal active phase unchanged.
+    const macroTimer = number(d.macro.timer, 0, 1e9);
+    s.macro.timer = macroTimer > 0.3 ? 0.2 : macroTimer;
     s.macro.cleaned = number(d.macro.cleaned, 0, s.grid.total, true);
     s.macro.fading.set(array(d.macro.fading, 256, 0, 0.4));
     const a = d.refinery,
@@ -238,7 +288,23 @@ export function restore(json: string): Simulation | null {
     for (let i = 0; i < 6; i++)
       if (r.active[i] && (!r.type[i] || (r.active[i] === 1 && !r.hp[i]))) return null;
     // Every removed tile must exist once in the physical resource pipeline or refined ledger.
-    if (s.grid.total - s.grid.remaining !== s.pendingResources + s.refined) return null;
+    if (s.grid.total - s.grid.remaining !== s.pendingResources + s.refined + s.lostResources)
+      return null;
+    // Optional UI metadata must never invalidate an otherwise sound game save.
+    if (d.onboarding === undefined || !s.onboarding.restore(d.onboarding)) {
+      // Existing saves do not replay the opening or discoveries already mined.
+      s.onboarding.pending = [];
+      s.onboarding.acknowledged = ONBOARDING_CATALOG.filter(
+        (definition) =>
+          definition.id === 'intro' ||
+          (definition.legacyProgress !== undefined &&
+            s.grid.progress * 100 >= definition.legacyProgress) ||
+          (definition.legacyMineral !== undefined &&
+            s.grid.original.some(
+              (original, i) => original === definition.legacyMineral && s.grid.type[i] !== original,
+            )),
+      ).map(definitionKey);
+    }
     return s;
   } catch {
     return null;

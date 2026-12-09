@@ -1,3 +1,4 @@
+import { harvesterHull } from '../core/DefenseConfig.ts';
 import type { Simulation } from '../core/Simulation.ts';
 import { worldX, worldY, Tile, WORLD_SCALE } from '../world/PlanetGrid.ts';
 export type HarvesterState =
@@ -16,16 +17,24 @@ export class Harvester {
   count = 0;
   load = 0;
   capacity = 1;
-  speed = 64;
-  dps = 10;
+  speed = 48;
+  dps = 16;
   heavy = false;
   returned = 0;
+  hull = harvesterHull(0);
+  maxHull = harvesterHull(0);
+  armor = 0;
+  maxArmor = 0;
+  lastDamageAt = -100;
+  recoveryRemaining = 0;
+  returnHome = false;
   constructor(id: number, x = 0, y = 0) {
     this.id = id;
     this.x = x + (id * 5) / WORLD_SCALE;
     this.y = y;
   }
   receive(type: number): void {
+    if (this.recoveryRemaining > 0) return;
     this.cargo[this.count++] = type;
     this.load += type === Tile.HEAVY ? 3 : 1;
     this.heavy ||= type === Tile.HEAVY;
@@ -33,6 +42,25 @@ export class Harvester {
     this.state = 'IDLE';
   }
   update(sim: Simulation, dt: number): void {
+    if (this.recoveryRemaining > 0) {
+      this.recoveryRemaining = Math.max(0, this.recoveryRemaining - dt);
+      if (!this.recoveryRemaining) {
+        this.hull = this.maxHull;
+        this.armor = this.maxArmor;
+        this.returnHome = sim.fleetRetreat;
+        this.state = 'IDLE';
+        sim.onEvent('harvester-recovered', this.id);
+      }
+      return;
+    }
+    const atHome = Math.hypot(this.x - sim.grid.stationX, this.y - sim.grid.stationY) < 8;
+    if (atHome || sim.time - this.lastDamageAt >= 8)
+      this.armor = Math.min(this.maxArmor, this.armor + dt * 4);
+    if (atHome) this.hull = Math.min(this.maxHull, this.hull + dt * 6);
+    if (sim.fleetRetreat && atHome && !this.count) return;
+    const assist = sim.fieldAssistMultiplier(this.id),
+      travel = assist * sim.collectorTravelMultiplier,
+      mining = assist * sim.collectorMiningMultiplier;
     const position = sim.navigation.accessPoint(sim.grid, this.x, this.y);
     if (position.x !== this.x || position.y !== this.y) {
       this.x = position.x;
@@ -47,10 +75,12 @@ export class Harvester {
       this.state = 'IDLE';
     }
     if (this.state === 'WAITING' || this.state === 'RETURNING') {
-      const rx = sim.relay && sim.beacon.active ? sim.beacon.x : sim.grid.stationX,
-        ry = sim.relay && sim.beacon.active ? sim.beacon.y : sim.grid.stationY;
+      const rx =
+          !this.returnHome && sim.relay && sim.beacon.active ? sim.beacon.x : sim.grid.stationX,
+        ry = !this.returnHome && sim.relay && sim.beacon.active ? sim.beacon.y : sim.grid.stationY;
       const destination = sim.navigation.accessPoint(sim.grid, rx, ry);
-      const speed = this.speed * 2.5 * (this.heavy ? 0.5 : 1) * sim.returnMultiplier;
+      const speed =
+        this.speed * sim.returnSpeedFactor * (this.heavy ? 0.5 : 1) * sim.returnMultiplier * travel;
       if (
         this.state === 'WAITING' &&
         Math.hypot(destination.x - this.x, destination.y - this.y) > 0.01
@@ -108,7 +138,7 @@ export class Harvester {
         sim.orbs.x[this.orb],
         sim.orbs.y[this.orb],
       );
-      sim.navigation.travel(sim.grid, this, destination, this.speed, dt);
+      sim.navigation.travel(sim.grid, this, destination, this.speed * travel, dt);
       return;
     }
     if (!sim.grid.type[this.target]) {
@@ -125,7 +155,8 @@ export class Harvester {
         this.state = 'IDLE';
         return;
       }
-      if (sim.navigation.travel(sim.grid, this, destination, this.speed, dt)) this.state = 'MINING';
+      if (sim.navigation.travel(sim.grid, this, destination, this.speed * travel, dt))
+        this.state = 'MINING';
     }
     if (this.state === 'MINING') {
       if (!sim.navigation.standingAt(sim.grid, this.target, this.x, this.y)) {
@@ -134,7 +165,7 @@ export class Harvester {
       }
       this.angle = Math.atan2(ty - this.y, tx - this.x);
       sim.grid.reveal(this.target);
-      this.miningBank += this.dps * (sim.overload > 0 ? 1.5 : 1) * dt;
+      this.miningBank += this.dps * (sim.overload > 0 ? 1.5 : 1) * mining * dt;
       if (this.miningBank >= 1) {
         const amount = Math.floor(this.miningBank);
         this.miningBank -= amount;

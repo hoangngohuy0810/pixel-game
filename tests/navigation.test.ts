@@ -121,6 +121,6 @@ test('a complete five-machine run uses collision-free segments for travel, picku
   const { report } = playthrough(sim.seed, false, sim);
   assert.equal(report.progress, 100);
   assert.equal(report.pending, 0);
-  assert.equal(report.refined, report.total);
+  assert.equal(report.refined + report.lost, report.total);
   assert(checked > 10000 && mining > 1000);
 });

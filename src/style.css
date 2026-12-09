@@ -73,40 +73,27 @@ footer {
   position: fixed;
   left: 22px;
   right: 22px;
-  background: #12151ef2;
-  border: 1px solid var(--line);
   display: flex;
   align-items: center;
   z-index: 5;
 }
 header {
-  top: 20px;
-  height: 80px;
-  padding: 16px 22px;
-  gap: 30px;
+  top: 10px;
+  padding: 4px 0;
+  gap: 20px;
+  background: transparent;
+  border: 0;
+  pointer-events: none;
 }
-.brand {
-  min-width: 211px;
+header button {
+  pointer-events: auto;
 }
-.brand strong {
-  display: block;
-  font-size: 17px;
-  letter-spacing: 2px;
-}
-.brand i {
-  color: var(--amber);
-  font-style: normal;
-}
-.brand small {
-  display: block;
-  font-size: 8px;
-  letter-spacing: 1.4px;
-  color: var(--muted);
-  margin-top: 7px;
+footer {
+  background: #12151ef2;
+  border: 1px solid var(--line);
 }
 .planet-info {
-  border-left: 1px solid var(--line);
-  padding-left: 27px;
+  flex-shrink: 0;
 }
 .planet-info span {
   font-size: 11px;
@@ -116,7 +103,7 @@ header {
   display: block;
   color: var(--muted);
   font-size: 9px;
-  margin-top: 6px;
+  margin-top: 3px;
 }
 .progress-area {
   flex: 1;
@@ -125,6 +112,7 @@ header {
 .progress-area label {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   color: var(--muted);
   font-size: 9px;
   letter-spacing: 1px;
@@ -137,15 +125,46 @@ header {
 .hopper-track {
   height: 4px;
   background: #26303c;
-  margin-top: 9px;
+  margin-top: 6px;
+}
+.progress-track {
+  position: relative;
+  overflow: visible;
 }
 .progress-track > div {
   height: 100%;
   background: var(--cyan);
   transition: width 0.2s;
 }
+.track-tick {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: #131b26;
+  border: 1.5px solid #4e667d;
+  pointer-events: none;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.progress-area:has([data-milestone='0'].earned) .track-tick:nth-of-type(1),
+.progress-area:has([data-milestone='1'].earned) .track-tick:nth-of-type(2),
+.progress-area:has([data-milestone='2'].earned) .track-tick:nth-of-type(3) {
+  background: var(--cyan);
+  border-color: #ccf3ff;
+  box-shadow: 0 0 8px #38bdf8aa;
+}
+.header-stats {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-shrink: 0;
+}
 .currency {
-  min-width: 100px;
+  min-width: 0;
 }
 .currency small {
   font-size: 8px;
@@ -154,22 +173,22 @@ header {
 }
 .currency b {
   display: block;
-  font-size: 23px;
+  font-size: 20px;
   font-weight: 500;
   color: var(--amber);
-  margin-top: 3px;
+  margin-top: 2px;
 }
 .currency:last-of-type b {
   color: #c49bfa;
 }
 #sound {
   font-size: 9px;
-  padding: 9px;
+  padding: 6px 10px;
 }
 .sector-tag {
   position: fixed;
-  top: 122px;
-  left: 28px;
+  top: 84px;
+  left: 24px;
   color: #879db0;
   font-size: 9px;
   letter-spacing: 1px;
@@ -330,13 +349,7 @@ kbd {
 }
 @media (max-width: 1100px) {
   header {
-    gap: 16px;
-  }
-  .brand {
-    min-width: 176px;
-  }
-  .brand strong {
-    font-size: 14px;
+    gap: 14px;
   }
   .planet-info {
     display: none;
@@ -344,39 +357,32 @@ kbd {
   .controls {
     display: none;
   }
-  .currency {
-    min-width: 80px;
-  }
   .chamber {
     left: 40%;
   }
 }
 @media (max-width: 700px) {
   header {
-    left: 10px;
-    right: 10px;
-    top: 10px;
-    height: 110px;
-    flex-wrap: wrap;
-    padding: 12px;
-    gap: 10px;
+    left: 12px;
+    right: 12px;
+    top: 8px;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 2px 0;
+    gap: 6px;
   }
-  .brand {
-    min-width: 160px;
-    flex: 1;
-  }
-  .brand strong {
-    font-size: 14px;
-  }
-  .brand small {
-    font-size: 6px;
+  .header-stats {
+    order: 1;
+    width: 100%;
+    gap: 14px;
   }
   .progress-area {
-    order: 5;
-    flex-basis: 100%;
+    order: 2;
+    width: 100%;
+    min-width: 0;
   }
   .currency {
-    min-width: 64px;
+    min-width: 0;
   }
   .currency small {
     font-size: 6px;
@@ -385,11 +391,12 @@ kbd {
     font-size: 17px;
   }
   #sound {
+    margin-left: auto;
     font-size: 8px;
     padding: 6px;
   }
   .sector-tag {
-    top: 133px;
+    top: 114px;
     left: 15px;
     font-size: 7px;
   }
@@ -578,32 +585,39 @@ kbd {
   margin: 12px 0 0;
 }
 .milestones {
-  position: fixed;
-  left: 28px;
-  bottom: 120px;
-  display: flex;
-  gap: 20px;
+  position: relative;
+  height: 18px;
+  margin-top: 6px;
   pointer-events: none;
 }
-.milestones > small {
-  font-size: 7px;
-  color: #61778b;
-  align-self: center;
-  letter-spacing: 1px;
-}
 .milestones > span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
   font-size: 8px;
-  color: #566b7b;
+  color: #7d93a8;
+}
+.milestones > span[data-milestone='0'] {
+  left: 25%;
+}
+.milestones > span[data-milestone='1'] {
+  left: 50%;
+}
+.milestones > span[data-milestone='2'] {
+  left: 75%;
 }
 .milestones b {
-  display: block;
-  font-size: 11px;
-  color: #8197a8;
-  font-weight: 400;
-  margin-bottom: 4px;
+  display: inline;
+  font-size: 9px;
+  color: #a9bece;
+  font-weight: 500;
 }
 .milestones .earned {
-  color: #88b9c9;
+  color: #b7e5f7;
 }
 .milestones .earned b {
   color: var(--cyan);
@@ -611,9 +625,6 @@ kbd {
 .drawer-open .chamber {
   right: 350px;
   left: 40%;
-}
-.chamber-open .milestones {
-  display: none;
 }
 #fleet {
   color: #9eb7c7;
@@ -626,12 +637,6 @@ kbd {
   .upgrade-drawer {
     width: 290px;
   }
-  .milestones > small {
-    display: none;
-  }
-  .milestones {
-    gap: 15px;
-  }
 }
 @media (max-width: 850px) {
   .drawer-open .chamber {
@@ -640,26 +645,16 @@ kbd {
   }
   .upgrade-drawer {
     bottom: 110px;
-    top: 165px;
+    top: 130px;
     right: 15px;
-    max-height: calc(100dvh - 280px);
+    max-height: calc(100dvh - 245px);
   }
   .drawer-open.chamber-open .chamber {
     visibility: hidden;
   }
   .drawer-toggle {
     right: 15px;
-    top: 128px;
-  }
-  .milestones {
-    left: 16px;
-    bottom: 120px;
-  }
-  .milestones > span {
-    font-size: 7px;
-  }
-  .milestones b {
-    font-size: 9px;
+    top: 78px;
   }
 }
 .chamber-surface {
@@ -964,46 +959,8 @@ dialog .panel-heading small {
   padding-bottom: 12px;
 }
 @media (max-width: 700px) {
-  header {
-    height: 116px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 65px 65px;
-    grid-template-rows: 43px 29px;
-    gap: 9px;
-  }
-  .brand {
-    min-width: 0;
-  }
-  .brand strong {
-    font-size: 12px;
-    letter-spacing: 1px;
-  }
-  .brand small {
-    font-size: 5px;
-    letter-spacing: 1px;
-  }
-  .currency {
-    min-width: 0;
-  }
-  .currency small {
-    font-size: 6px;
-    letter-spacing: 0;
-  }
-  .progress-area {
-    grid-column: 1 / -1;
-    padding-right: 62px;
-    min-width: 0;
-  }
-  #sound {
-    position: absolute;
-    right: 12px;
-    bottom: 15px;
-  }
   .sector-tag {
     font-size: 6px;
-  }
-  .milestones {
-    bottom: 123px;
   }
 }
 .touch-zoom {
@@ -1025,10 +982,6 @@ dialog .panel-heading small {
   .guide {
     background: #090a0fb3;
     padding: 6px;
-  }
-  .milestones {
-    background: #090a0fa8;
-    padding: 5px;
   }
   .mineral-legend {
     background: #090a0fa8;

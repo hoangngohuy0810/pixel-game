@@ -1,3 +1,4 @@
+import { drawHarvesterArtwork } from './HarvesterArtwork.ts';
 import type { Simulation } from '../core/Simulation.ts';
 import type { Harvester } from '../entities/Harvester.ts';
 import { TILE, WORLD_SCALE, worldX, worldY } from '../world/PlanetGrid.ts';
@@ -71,7 +72,7 @@ export class RadarDisplay {
     }
   }
 
-  draw(c: CanvasRenderingContext2D, sim: Simulation, camera: Camera2D): void {
+  draw(c: CanvasRenderingContext2D, sim: Simulation, camera: Camera2D, reducedMotion = false): void {
     const cell = radarCellSize(camera);
     this.stationSize = cell * RADAR_STATION_RATIO;
     this.harvesterSize = cell * RADAR_HARVESTER_RATIO;
@@ -143,18 +144,14 @@ export class RadarDisplay {
           ? Math.atan2(contact.actualY - contact.y, contact.actualX - contact.x)
           : h.angle,
       );
-      c.fillStyle = color;
-      c.shadowColor = color;
-      c.shadowBlur = Math.max(6, this.harvesterSize * 0.65);
-      c.beginPath();
-      c.moveTo(r, 0);
-      c.lineTo(-r, -r * 0.8);
-      c.lineTo(-r * 0.35, 0);
-      c.lineTo(-r, r * 0.8);
-      c.closePath();
-      c.fill();
-      c.shadowBlur = 0;
-      c.fill();
+      if (contact.offscreen) {
+        c.fillStyle = color;
+        c.beginPath();
+        c.moveTo(r, 0); c.lineTo(-r, -r * 0.7); c.lineTo(-r, r * 0.7);
+        c.closePath(); c.fill();
+      } else {
+        drawHarvesterArtwork(c, h, Math.max(18, this.harvesterSize), sim.time, reducedMotion);
+      }
       c.restore();
       if (this.harvesterSize < 3) {
         c.fillStyle = color;

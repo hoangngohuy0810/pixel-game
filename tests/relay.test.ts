@@ -23,6 +23,6 @@ test('phase 6: partial unload maintains exact weighted cargo, and waiting ships 
   s.beacon.set(s.grid.stationX + 120, s.grid.stationY);
   h.update(s, 0.1);
   assert.equal(h.state, 'RETURNING');
-  assert.equal(h.x, s.grid.stationX + 16);
+  assert.equal(h.x, s.grid.stationX + h.speed * s.returnSpeedFactor * 0.1);
   assert.equal(h.count, 2);
 });

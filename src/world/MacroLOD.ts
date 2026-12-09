@@ -9,7 +9,8 @@ export class MacroLOD {
   update(sim: Simulation, dt: number): void {
     const threshold = sim.superResonance ? 0.6 : 0.75;
     this.timer += dt;
-    if (this.timer >= 0.2 && (sim.zoom < 1.5 || sim.superResonance)) {
+    // Cleanup is gameplay; zoom only selects the visual LOD via level().
+    if (this.timer >= 0.2) {
       this.timer = 0;
       for (let b = 0; b < 256; b++) {
         if (this.fading[b]) continue;

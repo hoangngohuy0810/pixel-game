@@ -1,5 +1,11 @@
 import type { Simulation } from '../core/Simulation.ts';
-import { UPGRADE, upgradeById, collectionSeconds, formatSeconds } from '../core/EconomyManager.ts';
+import {
+  UPGRADE,
+  upgradeById,
+  collectionSeconds,
+  formatSeconds,
+  autoHammerRate,
+} from '../core/EconomyManager.ts';
 export class UpgradeDrawer {
   readonly sim: Simulation;
   readonly root: HTMLElement;
@@ -30,7 +36,7 @@ export class UpgradeDrawer {
       .querySelector('#app')!
       .insertAdjacentHTML(
         'beforeend',
-        `<button id="toggle-upgrades" class="drawer-toggle" aria-expanded="${this.open}">NÂNG CẤP <span>↗</span></button><aside id="upgrades" class="upgrade-drawer"><div class="drawer-heading"><small>STATION SYSTEMS</small><h2>Nâng cấp vận hành</h2></div><div class="upgrade-scroll">${html}</div><button id="open-tech" class="tech-button" disabled>◇ PHÒNG CÔNG NGHỆ <span>GIAI ĐOẠN 06</span></button><p class="drawer-note">Ba mắt xích. Một dòng tài nguyên.</p></aside><div class="milestones"><small>CỘT MỐC HÀNH TINH</small><span data-milestone="0"><b>25%</b> +1 máy</span><span data-milestone="1"><b>50%</b> ×2 bay về</span><span data-milestone="2"><b>75%</b> Siêu cộng hưởng</span></div>`,
+        `<button id="toggle-upgrades" class="drawer-toggle" aria-expanded="${this.open}">NÂNG CẤP <span>↗</span></button><aside id="upgrades" class="upgrade-drawer"><div class="drawer-heading"><small>STATION SYSTEMS</small><h2>Nâng cấp vận hành</h2></div><div class="upgrade-scroll">${html}</div><button id="open-tech" class="tech-button" disabled>◇ PHÒNG CÔNG NGHỆ <span>GIAI ĐOẠN 06</span></button><p class="drawer-note">Ba mắt xích. Một dòng tài nguyên.</p></aside>`,
       );
     this.root = document.querySelector('#upgrades')!;
     for (const b of this.root.querySelectorAll<HTMLButtonElement>('[data-upgrade]'))
@@ -78,8 +84,12 @@ export class UpgradeDrawer {
       if (id === 5) {
         b.querySelector('.upgrade-copy b')!.textContent =
           e.levels[5] === 0 ? 'Lắp bộ tinh luyện tự động' : 'Tốc độ bộ tinh luyện';
-        b.querySelector('.upgrade-copy>small')!.textContent =
-          e.levels[5] === 0 ? 'Mở cấp liệu và đập tự động' : '+25% tốc độ vận hành / cấp';
+        const rate = (level: number) =>
+          autoHammerRate(level).toLocaleString('vi', { maximumFractionDigits: 1 });
+        b.querySelector('.upgrade-copy>small')!.textContent = max
+          ? rate(e.levels[5]) + ' nhát/giây'
+          : rate(e.levels[5]) + ' → ' + rate(e.levels[5] + 1) + ' nhát/giây';
+        b.title = 'Cấp 0: nạp và đập thủ công. Tự động không tạo combo; mỗi khoáng cần 2–3 nhát.';
       }
       const key = max ? 'MAX' : String(e.cost(id));
       if (b.dataset.price !== key) {

@@ -28,7 +28,7 @@ test('phase 2: beacon selects station-connected exposed tile and a full hopper s
   assert.equal(h.count, 0);
   assert.equal(s.delivered, 6);
 });
-test('phase 2: pooled effects reuse bounded storage; return speed is 2.5 times outbound', () => {
+test('phase 2: pooled effects reuse bounded storage; return speed is 1.5 times outbound', () => {
   const s = new Simulation(),
     h = s.harvesters[0];
   s.grid = new PlanetGrid('asteroid');
@@ -38,7 +38,7 @@ test('phase 2: pooled effects reuse bounded storage; return speed is 2.5 times o
   h.receive(1);
   h.state = 'RETURNING';
   h.update(s, 0.1);
-  assert(Math.abs(h.x - (s.grid.stationX + 84)) < 0.0001);
+  assert(Math.abs(h.x - (s.grid.stationX + 100 - h.speed * s.returnSpeedFactor * 0.1)) < 0.0001);
   const ref = s.debris.x;
   for (let n = 0; n < 2000; n++) s.debris.emit(0, 0, 1);
   assert.equal(s.debris.x, ref);

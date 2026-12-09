@@ -1,0 +1,115 @@
+#defense-dock {
+  position: fixed;
+  z-index: 16;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(620px, calc(100vw - 28px));
+  overflow-y: auto;
+  box-sizing: border-box;
+  background: #15232ef5;
+  border: 1px solid #66828a;
+  color: #e8e4d2;
+  font-size: 12px;
+  overscroll-behavior: contain;
+}
+#defense-dock[hidden],
+#defense-dock [hidden] {
+  display: none !important;
+}
+.defense-bar {
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+#defense-status {
+  line-height: 1.4;
+  font-size: 12px;
+}
+.defense-commands {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+#defense-dock button {
+  min-height: 40px;
+  padding: 6px 9px;
+  font-size: 12px;
+  white-space: normal;
+}
+#defense-dock.under-attack {
+  border-color: #e7946c;
+  background: #38272af7;
+}
+#defense-content {
+  padding: 0 12px 12px;
+  line-height: 1.5;
+}
+#defense-content p {
+  margin: 10px 0;
+}
+#defense-upgrades {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+#defense-upgrades button {
+  text-align: left;
+  white-space: pre-line;
+}
+#defense-loss {
+  font-size: 11px;
+  color: #d8c9b6;
+}
+body.defense-panel-open #supply-panel:not(.at-bench) {
+  display: none !important;
+}
+@media (max-width: 700px) {
+  .defense-bar {
+    flex-wrap: wrap;
+    padding: 7px 10px;
+    gap: 5px;
+  }
+  .defense-commands {
+    width: 100%;
+  }
+  .defense-commands button {
+    flex: 1;
+    min-height: 44px !important;
+  }
+  #defense-dock {
+    font-size: 11px;
+  }
+  #defense-upgrades {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #defense-dock * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+#defense-dock {
+  width: min(480px, calc(100vw - 28px));
+}
+.defense-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #15232e;
+}
+.under-attack .defense-bar {
+  background: #38272a;
+}
+@media (max-width: 1100px) {
+  body.defense-unlocked:not(.station-screen) .fleet-panel {
+    top: var(--defense-safe-top, 260px);
+  }
+}
+@media (max-width: 850px) {
+  body.defense-unlocked:not(.station-screen) .upgrade-drawer {
+    top: var(--defense-safe-top, 260px);
+  }
+}

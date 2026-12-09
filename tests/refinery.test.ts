@@ -65,7 +65,7 @@ test('automation begins only after purchasing its first level and works while th
   assert.equal(s.refinery.autoRate, 0);
   s.dust = 20;
   assert(s.economy.buy(s, 5));
-  assert.equal(s.refinery.autoRate, 0.65);
+  assert.equal(s.refinery.autoRate, 0.9);
   s.harvesters.length = 0;
   for (let n = 0; n < 60 * 12; n++) s.update(1 / 60);
   assert.equal(s.refined, 1);

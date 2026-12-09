@@ -70,7 +70,7 @@ export function playthrough(
       }
       if (!s.magnet) s.unlockTech(0);
       if (!s.relay) s.unlockTech(1);
-      if (s.grid.total - s.grid.remaining !== s.pendingResources + s.refined)
+      if (s.grid.total - s.grid.remaining !== s.pendingResources + s.refined + s.lostResources)
         throw new Error('Resource conservation failed at ' + s.time);
     }
     peakOrbs = Math.max(peakOrbs, s.orbs.count);
@@ -94,6 +94,9 @@ export function playthrough(
       remaining: s.grid.remaining,
       pending: s.pendingResources,
       refined: s.refined,
+      lost: s.lostResources,
+      lostByType: [...s.lostCargoByType],
+      lostDust: s.lostDust,
       total: s.grid.total,
       levels: [...s.economy.levels],
       fleet: s.harvesters.length,

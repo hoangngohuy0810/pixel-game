@@ -2,6 +2,7 @@ export class Synth {
   enabled = true;
   ctx: AudioContext | null = null;
   lastMine = 0;
+  private readonly lastBenchTone = new Map<string, number>();
   unlock(): void {
     if (!this.ctx) this.ctx = new AudioContext();
     if (this.ctx.state === 'suspended') void this.ctx.resume();
@@ -38,7 +39,24 @@ export class Synth {
     };
   }
   play(name: string, value: number): void {
-    if (name === 'load') {
+    if (name === 'crack' || name === 'crystal' || name === 'deposit') {
+      const now = this.ctx?.currentTime ?? 0;
+      const previous = this.lastBenchTone.get(name) ?? -100;
+      if (now - previous < (name === 'deposit' ? 0.1 : 0.06)) return;
+      this.lastBenchTone.set(name, now);
+    }
+    if (name === 'raid-start') {
+      this.tone(330, 0.45, 'triangle', 0.035, 0.7);
+      this.tone(494, 0.3, 'sine', 0.025, 0.7);
+    } else if (name === 'raid-end') {
+      this.tone(220, 0.25, 'sine', 0.02, 0.7);
+    } else if (name === 'station-shot' || name === 'harvester-hit' || name === 'station-hit') {
+      const now = this.ctx?.currentTime ?? 0;
+      const last = this.lastBenchTone.get('defense') ?? -100;
+      if (now - last < 0.18) return;
+      this.lastBenchTone.set('defense', now);
+      this.tone(name === 'station-shot' ? 360 : 140, 0.08, 'triangle', 0.018, 0.65);
+    } else if (name === 'load') {
       this.tone(145, 0.12, 'triangle', 0.04, 0.6);
       this.tone(260, 0.08, 'triangle', 0.02, 0.7);
     } else if (name === 'mine') {
