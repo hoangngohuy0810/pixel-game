@@ -107,11 +107,7 @@ function locateMachine(machine: Harvester): void {
 }
 fleet.onLocate = locateMachine;
 layout();
-renderer.fitMap(sim.grid);
-if (loaded) {
-  renderer.camera.zoom = renderer.camera.targetZoom = sim.zoom;
-  renderer.camera.constrain();
-}
+renderer.fitMap(sim.grid, loaded ? sim.zoom : undefined);
 function setScreen(station: boolean): void {
   if (view.open === station) return;
   if (station) {

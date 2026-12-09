@@ -18,15 +18,16 @@ export class MainCanvasRenderer {
     this.ctx = canvas.getContext('2d')!;
     this.resize();
   }
-  fitMap(grid: PlanetGrid): void {
+  fitMap(grid: PlanetGrid, zoom?: number): void {
     const camera = this.camera;
     camera.bounds = mapBounds(grid);
     camera.reset();
-    camera.zoom = camera.targetZoom = camera.width < 500 ? 0.85 : 1;
+    const defaultZoom = camera.width < 500 ? 0.85 : 1;
+    camera.zoom = camera.targetZoom = Math.max(camera.minZoom, Math.min(6, zoom ?? defaultZoom));
     const scale = camera.zoom * camera.worldScale;
     const stationInset = camera.width < 500 ? 110 : 140;
-    camera.x = grid.stationX + (camera.width / 2 - stationInset * camera.zoom) / scale;
-    camera.y = grid.stationY - (camera.height / 2 - 64 * camera.zoom) / scale;
+    camera.x = grid.stationX + (camera.width / 2 - stationInset * defaultZoom) / scale;
+    camera.y = grid.stationY - (camera.height / 2 - 64 * defaultZoom) / scale;
     camera.constrain();
   }
   resize(): void {
